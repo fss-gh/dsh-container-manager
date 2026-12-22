@@ -55,6 +55,41 @@ const NETWORK = {
   },
 }
 
+const MACHINE_NOT_RUNNING = {
+  code: 125,
+  stdout: '',
+  stderr: 'Cannot connect to Podman. Is the Podman machine running?',
+  timedOut: false,
+  missing: false,
+}
+
+function machineInfoOk() {
+  return json({
+    version: { Version: '6.2.0' },
+    host: { security: { rootless: true }, networkBackend: 'netavark', arch: 'x86_64' },
+  })
+}
+
+function fakeMachineExec({ infoResults, machines, startResult } = {}) {
+  let infoIndex = 0
+  const calls = []
+  const exec = async (command, args) => {
+    calls.push({ command, args: [...args] })
+    if (command === 'podman' && args[0] === 'info') {
+      return infoResults[Math.min(infoIndex++, infoResults.length - 1)]
+    }
+    if (command === 'podman' && args[0] === 'machine' && args[1] === 'list') {
+      return json(machines ?? [{ Name: 'podman-machine-default', Running: false, Starting: false }])
+    }
+    if (command === 'podman' && args[0] === 'machine' && args[1] === 'start') {
+      return startResult ?? { code: 0, stdout: 'started', stderr: '', timedOut: false, missing: false }
+    }
+    return { code: 1, stdout: '', stderr: 'unexpected command', timedOut: false, missing: false }
+  }
+  exec.calls = calls
+  return exec
+}
+
 function fakeExec(routes) {
   const calls = []
   const exec = async (command, args) => {
@@ -135,6 +170,109 @@ test('driver.available 在 podman 缺失时给 MISSING_BINARY', async () => {
   const availability = await driver.available()
   assert.equal(availability.ok, false)
   assert.equal(availability.code, 'MISSING_BINARY')
+})
+
+test('Windows 本机 Podman machine 停着时自动执行 machine start 并重试 info', async () => {
+  const exec = fakeMachineExec({ infoResults: [MACHINE_NOT_RUNNING, machineInfoOk()] })
+  const driver = createPodmanDriver({ id: 'p', kind: 'podman', transport: 'local' }, { exec, platform: 'win32' })
+  const info = await driver.info()
+  assert.equal(info.ok, true)
+  assert.equal(info.version, '6.2.0')
+  assert.deepEqual(exec.calls.map(call => [call.command, ...call.args]), [
+    ['podman', 'info', '--format', 'json'],
+    ['podman', 'machine', 'list', '--format', 'json'],
+    ['podman', 'machine', 'start'],
+    ['podman', 'info', '--format', 'json'],
+  ])
+})
+
+test('Linux 本机 Podman info 失败时不会去碰 podman machine', async () => {
+  const exec = fakeMachineExec({ infoResults: [MACHINE_NOT_RUNNING] })
+  const driver = createPodmanDriver({ id: 'p', kind: 'podman', transport: 'local' }, { exec })
+  const info = await driver.info()
+  assert.equal(info.ok, false)
+  assert.equal(info.hint, undefined)
+  assert.equal(exec.calls.some(call => call.args[0] === 'machine'), false)
+})
+
+test('SSH 节点在 Windows 上也不会执行本机的 podman machine start', async () => {
+  const exec = fakeMachineExec({ infoResults: [MACHINE_NOT_RUNNING] })
+  const driver = createPodmanDriver(
+    { id: 'p', kind: 'podman', transport: 'ssh', host: '10.0.0.9', user: 'root' },
+    { exec, platform: 'win32' },
+  )
+  const info = await driver.info()
+  assert.equal(info.ok, false)
+  assert.equal(exec.calls[0].command, 'ssh')
+  assert.equal(exec.calls.some(call => call.args.includes('machine')), false)
+})
+
+test('Podman machine 已经在运行时不再重复 start', async () => {
+  const exec = fakeMachineExec({
+    infoResults: [MACHINE_NOT_RUNNING],
+    machines: [{ Name: 'podman-machine-default', Running: true, Starting: false }],
+  })
+  const driver = createPodmanDriver({ id: 'p', kind: 'podman', transport: 'local' }, { exec, platform: 'win32' })
+  const info = await driver.info()
+  assert.equal(info.ok, false)
+  assert.equal(exec.calls.some(call => call.args[0] === 'machine' && call.args[1] === 'start'), false)
+})
+
+test('Podman machine 正在启动时不再重复 start，并提示稍等', async () => {
+  const exec = fakeMachineExec({
+    infoResults: [MACHINE_NOT_RUNNING],
+    machines: [{ Name: 'podman-machine-default', Running: false, Starting: true }],
+  })
+  const driver = createPodmanDriver({ id: 'p', kind: 'podman', transport: 'local' }, { exec, platform: 'win32' })
+  const info = await driver.info()
+  assert.equal(info.ok, false)
+  assert.match(info.hint, /正在启动/)
+  assert.equal(exec.calls.some(call => call.args[0] === 'machine' && call.args[1] === 'start'), false)
+})
+
+test('没有 Podman machine 时不执行 start，并保留原始失败原因', async () => {
+  const exec = fakeMachineExec({ infoResults: [MACHINE_NOT_RUNNING], machines: [] })
+  const driver = createPodmanDriver({ id: 'p', kind: 'podman', transport: 'local' }, { exec, platform: 'win32' })
+  const info = await driver.info()
+  assert.equal(info.ok, false)
+  assert.match(info.reason, /Cannot connect to Podman/)
+  assert.match(info.hint, /podman machine init/)
+  assert.equal(exec.calls.some(call => call.args[0] === 'machine' && call.args[1] === 'start'), false)
+})
+
+test('machine start 失败时给出合成原因与提示，供节点探测展示', async () => {
+  const exec = fakeMachineExec({
+    infoResults: [MACHINE_NOT_RUNNING],
+    startResult: { code: 125, stdout: '', stderr: 'machine start failed: no space left', timedOut: false, missing: false },
+  })
+  const driver = createPodmanDriver({ id: 'p', kind: 'podman', transport: 'local' }, { exec, platform: 'win32' })
+  const info = await driver.info()
+  assert.equal(info.ok, false)
+  assert.match(info.reason, /Cannot connect to Podman/)
+  assert.match(info.reason, /自动执行 podman machine start 失败/)
+  assert.match(info.reason, /no space left/)
+  const availability = await driver.available()
+  assert.match(availability.hint, /podman machine start/)
+})
+
+test('并发探测只触发一次 machine start', async () => {
+  let startCalls = 0
+  const baseExec = fakeMachineExec({
+    infoResults: [MACHINE_NOT_RUNNING, MACHINE_NOT_RUNNING, machineInfoOk(), machineInfoOk()],
+  })
+  const exec = async (command, args) => {
+    if (command === 'podman' && args[0] === 'machine' && args[1] === 'start') {
+      startCalls += 1
+      await new Promise(resolve => setTimeout(resolve, 10))
+      return { code: 0, stdout: 'started', stderr: '', timedOut: false, missing: false }
+    }
+    return baseExec(command, args)
+  }
+  const driver = createPodmanDriver({ id: 'p', kind: 'podman', transport: 'local' }, { exec, platform: 'win32' })
+  const [first, second] = await Promise.all([driver.info({ force: true }), driver.info({ force: true })])
+  assert.equal(first.ok, true)
+  assert.equal(second.ok, true)
+  assert.equal(startCalls, 1)
 })
 
 test('listContainers / logs / act 的命令构造', async () => {
