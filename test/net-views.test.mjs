@@ -17,6 +17,7 @@ import {
   ConnectionEditor,
   DiagnosePane,
   FirewallPane,
+  FirewallView,
   HostDnsView,
   HostInterfacesView,
   HostRoutesView,
@@ -128,6 +129,129 @@ test('HostDnsView：resolv.conf 与改 DNS 表单', () => {
 test('FirewallPane：加载态能渲染，不炸', () => {
   const html = renderToStaticMarkup(React.createElement(FirewallPane, {}))
   assert.match(html, /读 nft 规则中/)
+})
+
+test('FirewallView：渲染 Hook 策略总览、活跃丢弃命中、容器表与命名集合，并支持搜索过滤', () => {
+  const fwData = {
+    ok: true,
+    at: '2026-12-11T10:00:00.000Z',
+    raw: 'table inet filter {}',
+    tables: [
+      { family: 'inet', name: 'filter', chains: 2, managedBy: '' },
+      { family: 'inet', name: 'netavark', chains: 1, managedBy: '' },
+    ],
+    ruleset: {
+      tables: [
+        {
+          family: 'inet',
+          name: 'filter',
+          owner: 'host',
+          managedBy: '',
+          ruleCount: 2,
+          chains: [
+            {
+              name: 'input',
+              isBase: true,
+              type: 'filter',
+              hook: 'input',
+              priority: 'filter',
+              policy: 'drop',
+              rules: [{ text: 'tcp dport 22 accept', verdict: 'accept', packets: null, bytes: null, logPrefix: '', comment: '' }],
+            },
+            {
+              name: 'output',
+              isBase: true,
+              type: 'filter',
+              hook: 'output',
+              priority: 'filter',
+              policy: 'accept',
+              rules: [{ text: 'tcp dport 443 counter packets 120 bytes 9600 drop', verdict: 'drop', packets: 120, bytes: 9600, logPrefix: 'DROP_OUT:', comment: '' }],
+            },
+          ],
+          sets: [{ kind: 'set', name: 'blocked_cidrs', type: 'ipv4_addr', flags: ['interval'], elements: ['198.51.100.0/24'], elementCount: 1 }],
+        },
+        {
+          family: 'inet',
+          name: 'netavark',
+          owner: 'podman',
+          managedBy: '',
+          ruleCount: 1,
+          chains: [
+            {
+              name: 'NETAVARK-HOSTPORT-DNAT',
+              isBase: false,
+              type: '',
+              hook: '',
+              priority: '',
+              policy: '',
+              rules: [{ text: 'tcp dport 8080 dnat ip to 192.0.2.3:8080', verdict: 'dnat', packets: null, bytes: null, logPrefix: '', comment: '' }],
+            },
+          ],
+          sets: [],
+        },
+      ],
+      summary: {
+        tableCount: 2,
+        chainCount: 3,
+        baseChainCount: 2,
+        ruleCount: 3,
+        setCount: 1,
+        dnatCount: 1,
+        hooks: [
+          { hook: 'input', hasDropPolicy: true, chains: [{ family: 'inet', table: 'filter', owner: 'host', chain: 'input', type: 'filter', priority: 'filter', policy: 'drop', ruleCount: 1 }] },
+        ],
+        dropHits: [
+          { family: 'inet', table: 'filter', chain: 'output', verdict: 'drop', packets: 120, bytes: 9600, logPrefix: 'DROP_OUT:', text: 'tcp dport 443 counter packets 120 bytes 9600 drop' },
+        ],
+      },
+    },
+  }
+
+  const html = renderToStaticMarkup(React.createElement(FirewallView, {
+    data: fwData,
+    loading: false,
+    onRefresh: () => {},
+    onCopyRaw: () => {},
+    onDownloadRaw: () => {},
+  }))
+  assert.match(html, /防火墙/)
+  assert.match(html, /1 条 NAT/)
+  assert.match(html, /入站 · 默认拦截/)
+  assert.match(html, /近期拦截/)
+  assert.match(html, /DROP_OUT:/)
+  assert.match(html, /Podman/)
+  assert.match(html, /@blocked_cidrs/)
+  assert.match(html, /下载 \.nft/)
+  assert.ok(!html.includes('undefined'))
+  assert.ok(!/NaN/.test(html))
+
+  // 按端口检索时只保留匹配的表/规则并自动展开
+  const filtered = renderToStaticMarkup(React.createElement(FirewallView, {
+    data: fwData,
+    loading: false,
+    query: '8080',
+    onChangeQuery: () => {},
+  }))
+  assert.match(filtered, /netavark/)
+  assert.match(filtered, /8080/)
+  assert.ok(!filtered.includes('@blocked_cidrs'))
+
+  // category=container 时不混入宿主 dropHits；搜索命中数与截断提示正常展示
+  const containerOnly = renderToStaticMarkup(React.createElement(FirewallView, {
+    data: fwData,
+    loading: false,
+    category: 'container',
+  }))
+  assert.ok(!containerOnly.includes('DROP_OUT:'))
+
+  const truncated = renderToStaticMarkup(React.createElement(FirewallView, {
+    data: { ...fwData, rawTruncated: true },
+    loading: false,
+    query: 'filter',
+    onChangeQuery: () => {},
+  }))
+  assert.match(truncated, /命中 2 项/)
+  assert.match(truncated, /超过 200 KB/)
 })
 
 test('DiagnosePane：表单与提示都在', () => {

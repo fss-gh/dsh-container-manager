@@ -28,836 +28,948 @@ var __cmPlugin = (() => {
   });
 
   // src/client.css
-  var client_default = `
-/* ══════════════════════════════════════════════════════════
-   设计令牌层
-   所有组件只从这一层取值：改一处，全局跟着变。
-   色彩全部映射 DSH 的 --dsw-alias-*，亮/暗主题自动切换。
-   ══════════════════════════════════════════════════════════ */
-[data-cm-page]{display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;box-sizing:border-box;container-type:inline-size;
-  padding-top:var(--dsh-frame-top-clearance,0px);color:var(--cm-text);
-  background:var(--cm-canvas-glow),var(--cm-base);
-  font-size:calc(var(--cm-f-md) + var(--dsh-content-font-delta,0px));line-height:1.5;-webkit-font-smoothing:antialiased;
-  /* ── 颜色全部派生自 DSH 主题令牌 ──
-     这里写的是**亮色基线**；暗色只覆盖 9 个会发光的令牌，见下面 body[data-ds-dark-theme] 那一块。
-     宿主换主题 = 换这套 alias 令牌，面板自动跟上，不需要再改一次。
-     色值只允许写在这一批 --cm-* 定义行里（test/theme.test.mjs 会过滤这些行）。 */
-  --cm-text:var(--dsw-alias-label-primary,currentColor);
-  --cm-text-2:var(--dsw-alias-label-secondary,currentColor);
-  --cm-text-dim:var(--dsw-alias-label-secondary,#6b7280);
-  --cm-base:var(--dsw-alias-bg-base,transparent);
-  --cm-surface:var(--dsw-alias-card-fill,rgba(128,128,128,.08));
-  --cm-surface-hover:var(--dsw-alias-card-fill-hover,rgba(128,128,128,.12));
-  /* 凹槽 / 子卡 / 左栏：在底色与卡面之间取一档，亮暗两边都能分层 */
-  --cm-layer-2:color-mix(in srgb,var(--cm-surface) 55%,var(--cm-base));
-  --cm-active:var(--dsw-alias-button-elevated-fill,#e6e7ea);
-  --cm-hover:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.1));
-  --cm-selected:var(--dsw-alias-border-selected,#adb2b8);
-  /* 强调色用 DSH 自己的静态蓝（和终端 readTermTheme() 同一套），不用 brand-primary ——
-     那是反色令牌（亮色近黑、暗色近白），拿它当强调色会得到黑药丸 / 白药丸。 */
-  --cm-accent:var(--dsw-static-blue-600,#2563eb);
-  --cm-accent-hover:color-mix(in srgb,var(--cm-accent) 82%,var(--cm-text));
-  --cm-on-accent:var(--dsw-static-neutral-bluish-00,#ffffff);
-  --cm-ok:var(--dsw-alias-state-success-primary,#22c55e);
-  --cm-warn:var(--dsw-alias-state-warn-primary,#f59e0b);
-  --cm-warn-text:var(--dsw-alias-state-warn-label,#dd8629);
-  --cm-danger:var(--dsw-alias-state-error-primary,#ef4444);
-  --cm-idle:var(--dsw-alias-label-tertiary,#6b7280);
-  /* 线条由文字色派生：亮色得「黑 8%」、暗色得「白 8%」，一条公式两套成立 */
-  --cm-line-soft:color-mix(in srgb,var(--cm-text) 8%,transparent);
-  --cm-line:color-mix(in srgb,var(--cm-text) 12%,transparent);
-  --cm-line-strong:color-mix(in srgb,var(--cm-text) 20%,transparent);
-  --cm-hairline:1px solid var(--cm-line-soft);
-  /* 亮色不发光：用一圈强调色细描边代替光晕，同一个令牌名，两套视觉 */
-  --cm-edge-light:color-mix(in srgb,var(--cm-text) 10%,transparent);
-  --cm-toplight:linear-gradient(90deg,transparent,var(--cm-edge-light),transparent);
-  --cm-glass:color-mix(in srgb,var(--cm-base) 84%,transparent);
-  --cm-canvas-glow:linear-gradient(transparent,transparent);
-  --cm-glow-accent:0 0 0 1px var(--cm-accent-line);
-  --cm-glow-ok:0 0 0 1px var(--cm-ok-line);
-  --cm-glow-warn:0 0 0 1px var(--cm-warn-line);
-  --cm-glow-top:inset 0 1px 0 color-mix(in srgb,var(--cm-text) 4%,transparent);
-  --cm-inset-groove:inset 0 1px 2px color-mix(in srgb,var(--cm-text) 6%,transparent);
-  --cm-blur:blur(12px);
-  /* ── 派生柔色：徽标、选中底、hover 都用它，避免满屏实心色块 ── */
-  --cm-accent-soft:color-mix(in srgb,var(--cm-accent) 14%,transparent);
-  --cm-accent-line:color-mix(in srgb,var(--cm-accent) 42%,transparent);
-  --cm-danger-soft:color-mix(in srgb,var(--cm-danger) 14%,transparent);
-  --cm-danger-line:color-mix(in srgb,var(--cm-danger) 42%,transparent);
-  --cm-ok-soft:color-mix(in srgb,var(--cm-ok) 14%,transparent);
-  --cm-ok-line:color-mix(in srgb,var(--cm-ok) 42%,transparent);
-  --cm-warn-soft:color-mix(in srgb,var(--cm-warn) 16%,transparent);
-  --cm-warn-line:color-mix(in srgb,var(--cm-warn) 42%,transparent);
-  /* ── 间距刻度：8px 基准（4 / 8 / 12 / 16 / 20 / 24 / 32），卡片内边距 20、外边距 16 ── */
-  --cm-s1:4px;--cm-s2:8px;--cm-s3:12px;--cm-s4:16px;--cm-s5:20px;--cm-s6:24px;--cm-s7:32px;
-  /* ── 圆角刻度：大卡片 14、分区 12、列表项与输入框 10、标签胶囊 6（四档拉开不重复） ── */
-  --cm-r-xs:6px;--cm-r-sm:10px;--cm-r-md:12px;--cm-r-lg:14px;--cm-r-full:999px;
-  /* ── 字号刻度：封死 6 档（12 / 13 / 14 / 16 / 22 / 28）。下限 12：中文 11px 笔画发糊 ── */
-  --cm-f-xs:12px;--cm-f-sm:13px;--cm-f-md:14px;--cm-f-lg:16px;--cm-f-xl:22px;--cm-f-2xl:28px;
-  /* ── 动效：一条曲线走到底，时长克制 ── */
-  --cm-ease:cubic-bezier(.2,.7,.3,1);
-  --cm-fast:.14s;--cm-slow:.24s;
-  /* ── 阴影：亮色是轻灰影，暗色靠分层暗影托起来（见分支） ── */
-  --cm-shadow-sm:0 1px 2px rgba(0,0,0,.06);
-  --cm-shadow-md:0 4px 14px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
-  --cm-shadow-lg:0 12px 32px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.06);
-  --cm-ring:0 0 0 2px var(--dsw-focus-ring-color,var(--cm-accent));
-  /* 等宽字体栈只有一个出处，13 处引用全走这个令牌 */
-  --cm-mono:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;}
-
-/* ── 暗色分支：只换这 9 个令牌，其余全部由上面派生 ──
-   DSH 用 body[data-ds-dark-theme] 表示暗色（client.js 的 MutationObserver 已经在盯它给终端用），
-   面板 CSS 注入在 document.head，所以这个后代选择器能命中面板根节点。 */
-body[data-ds-dark-theme] [data-cm-page]{
-  --cm-accent:var(--dsw-static-blue-400,#60a5fa);
-  --cm-on-accent:#08131F;
-  --cm-edge-light:rgba(255,255,255,.14);
-  --cm-canvas-glow:radial-gradient(1100px 520px at 88% -12%,color-mix(in srgb,var(--cm-accent) 7%,transparent),transparent 68%),radial-gradient(900px 480px at 6% 108%,color-mix(in srgb,var(--cm-ok) 5%,transparent),transparent 70%);
-  --cm-glow-accent:0 0 12px color-mix(in srgb,var(--cm-accent) 35%,transparent);
-  --cm-glow-ok:0 0 8px color-mix(in srgb,var(--cm-ok) 50%,transparent);
-  --cm-glow-warn:0 0 10px color-mix(in srgb,var(--cm-warn) 40%,transparent);
-  --cm-glow-top:inset 0 1px 0 rgba(255,255,255,.06);
-  --cm-inset-groove:inset 0 1px 3px rgba(0,0,0,.35);
-  --cm-shadow-sm:0 1px 2px rgba(0,0,0,.35);
-  --cm-shadow-md:0 6px 20px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.4);
-  --cm-shadow-lg:0 18px 48px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);
-}
-
-/* ── 顶栏 ── */
-[data-cm-top]{display:flex;align-items:center;gap:var(--cm-s3);padding:var(--cm-s4) var(--cm-s6);
-  border-bottom:1px solid var(--cm-line-soft);flex:none;position:relative;z-index:2;
-  background:var(--cm-glass);backdrop-filter:var(--cm-blur);-webkit-backdrop-filter:var(--cm-blur);}
-/* 顶栏底缘一道渐隐高光，把标题区和内容区切开，而不是靠一条实线 */
-[data-cm-top]::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;
-  background:var(--cm-toplight);pointer-events:none;}
-[data-cm-title]{font-size:var(--cm-f-lg);font-weight:650;letter-spacing:-.01em;line-height:1.3;}
-[data-cm-sub]{font-size:var(--cm-f-xs);color:var(--cm-text-dim);letter-spacing:.01em;}
-[data-cm-grow]{flex:1;min-width:0;}
-
-/* ── 按钮：软底 + 细描边 + focus ring，按下有 0.5px 位移 ── */
-[data-cm-btn]{display:inline-flex;align-items:center;justify-content:center;gap:var(--cm-s2);
-  border:1px solid var(--cm-line-strong);background:var(--cm-base);color:inherit;
-  border-radius:var(--cm-r-sm);padding:5px 11px;font-size:var(--cm-f-sm);line-height:1.4;
-  cursor:pointer;font-family:inherit;white-space:nowrap;
-  transition:background-color var(--cm-fast) var(--cm-ease),border-color var(--cm-fast) var(--cm-ease),
-    color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease),
-    transform var(--cm-fast) var(--cm-ease);}
-[data-cm-btn]:hover{background:var(--cm-hover);}
-[data-cm-btn]:active{transform:translateY(.5px);background:var(--cm-active);}
-[data-cm-btn]:focus-visible{outline:none;border-color:var(--cm-accent);box-shadow:var(--cm-ring);}
-/* 主按钮：电光青渐变 + 发光。整个界面只有它和选中态发光，亮度才有意义。
-   亮暗各自成立：亮色 glow 是 1px 细描边、暗色是真光晕，令牌层已分好。 */
-[data-cm-btn][data-primary]{background:linear-gradient(180deg,var(--cm-accent-hover),var(--cm-accent));
-  border-color:transparent;color:var(--cm-on-accent);font-weight:600;
-  box-shadow:var(--cm-glow-accent),var(--cm-glow-top);}
-[data-cm-btn][data-primary]:hover{background:linear-gradient(180deg,var(--cm-accent),var(--cm-accent-hover));
-  box-shadow:var(--cm-glow-accent),var(--cm-shadow-md);}
-[data-cm-btn][data-danger]{border-color:var(--cm-danger-line);color:var(--cm-danger);background:transparent;}
-[data-cm-btn][data-danger]:hover{background:var(--cm-danger-soft);border-color:var(--cm-danger);}
-[data-cm-btn][disabled]{opacity:.42;cursor:not-allowed;box-shadow:none;transform:none;}
-/* 键盘焦点兜底：tab / segitem / rangeitem / 可点击行没有各自的 ring，这条统一给 */
-[data-cm-page] button:focus-visible,[data-cm-page] a:focus-visible,
-[data-cm-page] [tabindex]:focus-visible{outline:none;box-shadow:var(--cm-ring);}
-
-/* ── 两栏骨架 ── */
-[data-cm-body]{display:flex;flex:1;min-height:0;}
-[data-cm-stack]{display:flex;flex-direction:column;flex:1;min-height:0;}
-/* 子 tab 条横跨整页，下面再接正文（容器页是左列表+右详情，其余是单页）。 */
-[data-cm-subbar]{flex:none;min-width:0;}
-[data-cm-subbar]:empty{display:none;}
-[data-cm-subbar] [data-cm-tabs]{margin-bottom:0;}
-[data-cm-list]{width:300px;flex:none;border-right:1px solid var(--cm-line-soft);
-  background:var(--cm-layer-2);display:flex;flex-direction:column;min-height:0;}
-[data-cm-search]{padding:var(--cm-s3) var(--cm-s3);border-bottom:1px solid var(--cm-line-soft);flex:none;}
-/* 放大镜是装饰，不抢焦点：绝对定位压在输入框左侧，input 自己加左内边距让位 */
-[data-cm-searchwrap]{position:relative;display:flex;align-items:center;}
-[data-cm-sicon]{position:absolute;left:9px;top:50%;transform:translateY(-50%);
-  display:flex;color:var(--cm-text-dim);pointer-events:none;}
-[data-cm-search] input{width:100%;box-sizing:border-box;background:var(--cm-base);
-  border:1px solid var(--cm-line-strong);border-radius:var(--cm-r-sm);color:inherit;
-  padding:7px 10px 7px 30px;font-size:var(--cm-f-sm);font-family:inherit;outline:none;
-  transition:border-color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease),
-    background-color var(--cm-fast) var(--cm-ease);}
-[data-cm-search] input::placeholder{color:var(--cm-text-dim);}
-[data-cm-search] input:focus{border-color:var(--cm-accent);box-shadow:var(--cm-ring),var(--cm-glow-accent);
-  background:var(--cm-layer-2);}
-[data-cm-scroll]{overflow:auto;min-height:0;flex:1;padding:var(--cm-s2) var(--cm-s3) var(--cm-s6);}
-
-/* ── 滚动条：细、半透明、hover 才显形 ── */
-[data-cm-scroll],[data-cm-dbody],[data-cm-logbox],[data-cm-pre],[data-cm-pending],
-[data-cm-editor],[data-cm-term] .xterm-viewport{scrollbar-width:thin;
-  scrollbar-color:var(--cm-line-strong) transparent;}
-[data-cm-scroll]::-webkit-scrollbar,[data-cm-dbody]::-webkit-scrollbar,
-[data-cm-logbox]::-webkit-scrollbar,[data-cm-pre]::-webkit-scrollbar,
-[data-cm-pending]::-webkit-scrollbar,[data-cm-editor]::-webkit-scrollbar,
-[data-cm-term] .xterm-viewport::-webkit-scrollbar{width:9px;height:9px;}
-[data-cm-scroll]::-webkit-scrollbar-track,[data-cm-dbody]::-webkit-scrollbar-track,
-[data-cm-logbox]::-webkit-scrollbar-track,[data-cm-pre]::-webkit-scrollbar-track,
-[data-cm-pending]::-webkit-scrollbar-track,[data-cm-editor]::-webkit-scrollbar-track,
-[data-cm-term] .xterm-viewport::-webkit-scrollbar-track{background:transparent;}
-[data-cm-scroll]::-webkit-scrollbar-thumb,[data-cm-dbody]::-webkit-scrollbar-thumb,
-[data-cm-logbox]::-webkit-scrollbar-thumb,[data-cm-pre]::-webkit-scrollbar-thumb,
-[data-cm-pending]::-webkit-scrollbar-thumb,[data-cm-editor]::-webkit-scrollbar-thumb,
-[data-cm-term] .xterm-viewport::-webkit-scrollbar-thumb{
-  background:var(--cm-line-strong);border-radius:var(--cm-r-full);
-  border:2px solid transparent;background-clip:content-box;}
-[data-cm-scroll]::-webkit-scrollbar-thumb:hover,[data-cm-dbody]::-webkit-scrollbar-thumb:hover,
-[data-cm-logbox]::-webkit-scrollbar-thumb:hover,[data-cm-pre]::-webkit-scrollbar-thumb:hover,
-[data-cm-term] .xterm-viewport::-webkit-scrollbar-thumb:hover{
-  background:var(--cm-text-dim);background-clip:content-box;}
-
-/* ── 分组标题 ── */
-[data-cm-group]{margin-top:var(--cm-s3);}
-[data-cm-ghead]{display:flex;align-items:center;gap:var(--cm-s2);padding:var(--cm-s1) var(--cm-s2);
-  font-size:var(--cm-f-xs);font-weight:650;color:var(--cm-text-dim);letter-spacing:.06em;}
-
-
-
-/* ── 分段控件：同一页里几组性质相近、量级不同的配置 ── */
-[data-cm-seg]{display:inline-flex;gap:2px;padding:2px;margin-bottom:var(--cm-s4);
-  background:var(--cm-base);border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-md);}
-[data-cm-segitem]{appearance:none;border:0;background:transparent;cursor:pointer;
-  font-family:inherit;font-size:var(--cm-f-sm);font-weight:500;color:var(--cm-text-dim);
-  padding:5px 12px;border-radius:var(--cm-r-sm);
-  transition:background-color var(--cm-fast) var(--cm-ease),color var(--cm-fast) var(--cm-ease);}
-[data-cm-segitem]:hover{color:var(--cm-text-2);}
-[data-cm-segitem][data-active]{background:var(--cm-surface);color:var(--cm-text);
-  box-shadow:inset 0 0 0 1px var(--cm-line);}
-
-/* ── 概览页：状态头 / 数字块 / 折叠 / 危险区 ── */
-[data-cm-hero]{display:flex;flex-direction:column;gap:var(--cm-s2);}
-[data-cm-heroline]{display:flex;gap:var(--cm-s3);align-items:center;flex-wrap:wrap;}
-[data-cm-heroname]{font-size:var(--cm-f-lg);font-weight:600;color:var(--cm-text);letter-spacing:-.01em;}
-[data-cm-herosub]{font-size:var(--cm-f-md);color:var(--cm-text-2);font-variant-numeric:tabular-nums;}
-
-/* 状态词本身带色 —— 色只在「状态 / 可交互 / 危险」三个语义上出现。 */
-[data-cm-statelabel]{font-size:var(--cm-f-sm);font-weight:600;letter-spacing:.02em;}
-[data-cm-statelabel][data-tone="on"]{color:var(--cm-ok);}
-[data-cm-statelabel][data-tone="warn"]{color:var(--cm-warn-text);}
-[data-cm-statelabel][data-tone="off"]{color:var(--cm-text-dim);}
-[data-cm-statelabel][data-tone="bad"]{color:var(--cm-danger);}
-
-/* CPU / 内存 / 进程 三块并排：这是首屏最该被看见的数字。
-   2026-11-23 起它们不再自带一套样式，直接复用 Bento 的 [data-cm-tile]，
-   免得同一屏上出现两种材质、两种字号。 */
-[data-cm-numbers]{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
-  gap:var(--cm-s3);margin:var(--cm-s3) 0;}
-/* 趋势符号：三次轮询的走向。代替 sparkline —— 4 秒采一个点画折线，
-   线条的抖动来自轮询间隔而不是负载，那是撒谎。 */
-[data-cm-trend]{font-size:var(--cm-f-md);font-weight:600;margin-left:var(--cm-s1);
-  vertical-align:2px;}
-[data-cm-trend][data-dir="up"]{color:var(--cm-warn-text);}
-[data-cm-trend][data-dir="down"]{color:var(--cm-ok);}
-[data-cm-trend][data-dir="flat"]{color:var(--cm-text-dim);}
-/* 退出码徽标：只在对得上退出码非 0 时出现，红色但不铺满。 */
-[data-cm-exitbad]{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;
-  border-radius:var(--cm-r-xs);font-size:var(--cm-f-xs);font-weight:600;
-  color:var(--cm-danger);background:var(--cm-danger-soft);border:1px solid var(--cm-danger-line);
-  font-variant-numeric:tabular-nums;}
-/* 端口胶囊：把 0.0.0.0:8080->80/tcp 拆成能一眼扫的几段，而不是一整行字符串。 */
-[data-cm-ports]{display:flex;flex-direction:column;gap:var(--cm-s2);margin-top:var(--cm-s3);}
-[data-cm-portrow]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;
-  padding:var(--cm-s2) var(--cm-s3);border:1px solid var(--cm-line-soft);
-  border-radius:var(--cm-r-sm);background:var(--cm-base);}
-[data-cm-portpill]{display:inline-flex;align-items:center;padding:1px 7px;
-  border-radius:var(--cm-r-xs);background:var(--cm-accent-soft);color:var(--cm-accent);
-  border:1px solid var(--cm-accent-line);
-  font-family:var(--cm-mono);font-size:var(--cm-f-xs);
-  font-variant-numeric:tabular-nums;}
-[data-cm-portpill][data-muted]{background:transparent;color:var(--cm-text-2);
-  border-color:var(--cm-line);}
-[data-cm-portarrow]{color:var(--cm-text-dim);font-size:var(--cm-f-xs);}
-
-/* 身份信息折叠：原生 details，零 JS。 */
-[data-cm-details]{border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-md);
-  padding:var(--cm-s3) var(--cm-s4);margin-bottom:var(--cm-s4);}
-[data-cm-details] summary{cursor:pointer;font-size:var(--cm-f-sm);font-weight:600;
-  color:var(--cm-text-dim);letter-spacing:.04em;list-style:none;}
-[data-cm-details] summary::-webkit-details-marker{display:none;}
-[data-cm-details] summary::before{content:"\\25B8 ";display:inline-block;
-  transition:transform var(--cm-fast) var(--cm-ease);}
-[data-cm-details][open] summary::before{content:"\\25BE ";}
-[data-cm-details] summary:hover{color:var(--cm-text-2);}
-[data-cm-details] [data-cm-kv]{margin-top:var(--cm-s3);}
-
-/* 危险操作视觉后退：一条警示边框把它们圈住，不靠大红色块抢注意力。 */
-[data-cm-dangerzone]{display:flex;gap:var(--cm-s2);align-items:center;flex-wrap:wrap;
-  margin-top:var(--cm-s3);padding-top:var(--cm-s3);
-  border-top:1px dashed var(--cm-danger-line);}
-
-/* ── 状态点：带一圈同色光晕，比纯色点更有辨识度 ── */
-[data-cm-dot]{width:8px;height:8px;border-radius:var(--cm-r-full);flex:none;
-  background:var(--cm-text-dim);color:var(--cm-text-dim);
-  box-shadow:0 0 0 3px color-mix(in srgb,currentColor 16%,transparent);
-  transition:background-color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease);}
-[data-cm-dot][data-on]{background:var(--cm-ok);color:var(--cm-ok);}
-[data-cm-dot][data-off]{background:var(--cm-text-dim);color:var(--cm-text-dim);}
-[data-cm-dot][data-warn]{background:var(--cm-warn);color:var(--cm-warn);}
-/* 异常退出以前和「已停止」长得一模一样（都是灰点），这两个人必须分得开。 */
-[data-cm-dot][data-bad]{background:var(--cm-danger);color:var(--cm-danger);}
-
-
-/* ── 列表行：一张微遥测卡（左指示条 + 双色 2px 进度） ── */
-[data-cm-row]{position:relative;display:flex;align-items:center;gap:var(--cm-s2);padding:9px 10px;
-  margin-bottom:var(--cm-s1);border-radius:var(--cm-r-sm);cursor:pointer;
-  border:var(--cm-hairline);background:var(--cm-surface);overflow:hidden;
-  transition:background-color var(--cm-fast) var(--cm-ease),border-color var(--cm-fast) var(--cm-ease);}
-[data-cm-row]:hover{background:var(--cm-surface-hover);border-color:var(--cm-line-strong);}
-[data-cm-row][data-active]{border-color:var(--cm-accent-line);
-  background:linear-gradient(90deg,var(--cm-accent-soft),transparent 68%),var(--cm-surface);}
-/* 选中态：左侧 2px 电光青竖条，比整行变色更安静也更准 */
-[data-cm-row][data-active]::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:2px;
-  border-radius:0 2px 2px 0;background:var(--cm-accent);box-shadow:var(--cm-glow-accent);}
-/* 双色微进度：CPU 青、内存绿；内存那条只在有上限时才渲染 */
-[data-cm-bars]{display:flex;gap:4px;margin-top:6px;height:2px;}
-/* 轨道用 line-strong：空轨也要能看出「这是一根条」，而不是一道卡片分隔线 */
-[data-cm-bars]>i{display:block;flex:1;height:2px;border-radius:2px;
-  background:var(--cm-line-strong);overflow:hidden;}
-/* min-width 是关键：CPU 0.77% 在 98px 轨道上只有 0.75px，纯按比例画等于没有。
-   给一个 3px 下限，「有一点负载」和「真的 0」才能靠眼睛分开，比例仍由 width 决定。 */
-[data-cm-bars]>i>b{display:block;height:100%;border-radius:2px;min-width:3px;}
-[data-cm-bars]>i[data-kind='cpu']>b{background:var(--cm-accent);}
-[data-cm-bars]>i[data-kind='mem']>b{background:var(--cm-ok);}
-[data-cm-rmain]{flex:1;min-width:0;}
-[data-cm-rname]{font-size:var(--cm-f-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.45;}
-[data-cm-rmeta]{font-size:var(--cm-f-xs);color:var(--cm-text-dim);overflow:hidden;
-  text-overflow:ellipsis;white-space:nowrap;line-height:1.45;}
-[data-cm-live]{font-family:var(--cm-mono);font-size:var(--cm-f-xs);
-  color:var(--cm-text-2);font-variant-numeric:tabular-nums;}
-
-/* ── 重建差量表：点之前得看清改了哪几项、原来是什么 ── */
-[data-cm-diff]{margin-top:var(--cm-s4);padding-top:var(--cm-s3);
-  border-top:1px dashed var(--cm-warn-line);display:flex;flex-direction:column;
-  gap:var(--cm-s2);}
-[data-cm-diff] [data-cm-portrow]{background:transparent;border-color:var(--cm-line);}
-/* ── 占用条 ── */
-/* 数据类元素只给「位移」一点过渡（0.22s，远小于 4 秒轮询，不会蠕动）；
-   数字本身一律不加 transition —— 轮询重绘时数字滑动比瞬变更难读。 */
-[data-cm-meter]{position:relative;height:3px;border-radius:var(--cm-r-full);
-  background:var(--cm-line);margin-top:var(--cm-s1);}
-[data-cm-meter][data-tall]{height:6px;}
-[data-cm-meter] i{display:block;height:100%;background:var(--cm-ok);border-radius:inherit;
-  transition:width .22s var(--cm-ease),background-color var(--cm-fast) var(--cm-ease);}
-[data-cm-meter][data-warn] i{background:var(--cm-warn);}
-[data-cm-meter][data-bad] i{background:var(--cm-danger);}
-/* 第二阈值刻度：只在真有第二个上限（如 memory-reservation < memory）时才画。 */
-[data-cm-meter] u{position:absolute;top:-2px;bottom:-2px;width:0;
-  border-left:1px solid var(--cm-text-dim);pointer-events:none;}
-[data-cm-host]{display:grid;grid-template-columns:1fr 1fr;gap:var(--cm-s4);margin-top:var(--cm-s2);}
-[data-cm-formrow]{display:flex;gap:var(--cm-s2);align-items:center;margin:var(--cm-s3) 0;flex-wrap:wrap;}
-[data-cm-check]{accent-color:var(--cm-accent);margin:0 2px 0 0;flex:none;width:13px;height:13px;cursor:pointer;}
-[data-cm-bulk]{display:flex;gap:var(--cm-s2);align-items:center;padding:var(--cm-s2) var(--cm-s4);
-  border-bottom:1px solid var(--cm-line);background:var(--cm-surface-hover);flex:none;font-size:var(--cm-f-xs);}
-[data-cm-bulk] [data-cm-btn]{padding:2px 8px;font-size:var(--cm-f-xs);}
-[data-cm-formrow] [data-cm-input]{flex:1;min-width:160px;}
-[data-cm-nodehint]{font-size:var(--cm-f-xs);color:var(--cm-warn-text);padding:2px var(--cm-s2) var(--cm-s2);
-  line-height:1.5;word-break:break-all;}
-
-/* ── 详情区 ── */
-/* min-height:0 不能少：flex 子项的 min-height 默认 auto，意思是「不许比内容矮」，
-   于是 data-cm-detail 会被内容撑高，里面 data-cm-dbody 的 overflow:auto 就拿不到可滚的高度，
-   整页被顶出屏幕、被宿主裁掉 —— 看着就是「没有滚轮」。 */
-[data-cm-detail]{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;}
-[data-cm-tabs]{display:flex;gap:var(--cm-s1);padding:var(--cm-s3) var(--cm-s5) 0;
-  border-bottom:1px solid var(--cm-line-soft);flex:none;}
-/* 二级 tab：不堆边框，只留一条发光下划线 —— 描边越少，界面越整齐 */
-[data-cm-tab]{position:relative;padding:8px 14px;font-size:var(--cm-f-sm);border-radius:0;cursor:pointer;
-  border:0;background:transparent;color:var(--cm-text-dim);
-  font-family:inherit;line-height:1.4;
-  transition:color var(--cm-fast) var(--cm-ease);}
-[data-cm-tab]:hover{color:var(--cm-text);}
-[data-cm-tab][data-on]{color:var(--cm-text);}
-[data-cm-tab][data-on]::after{content:'';position:absolute;left:10px;right:10px;bottom:-1px;
-  height:2px;border-radius:2px;background:var(--cm-accent);box-shadow:var(--cm-glow-accent);}
-[data-cm-dbody]{overflow:auto;min-height:0;flex:1;padding:var(--cm-s4) var(--cm-s6) var(--cm-s7);}
-
-/* ── 卡片：深色微透玻璃 + 1px 切面高光（悬浮只换边色，不抬升、不缩放） ── */
-[data-cm-card]{position:relative;border:var(--cm-hairline);border-radius:var(--cm-r-lg);
-  background:var(--cm-surface);padding:var(--cm-s5);margin-bottom:var(--cm-s4);
-  backdrop-filter:var(--cm-blur);-webkit-backdrop-filter:var(--cm-blur);
-  box-shadow:var(--cm-shadow-md),var(--cm-glow-top);
-  transition:border-color var(--cm-slow) var(--cm-ease);}
-/* 顶缘中间亮、两头透明的细线：整块卡片的精致感就来自这一道 */
-[data-cm-card]::before{content:'';position:absolute;top:0;left:12%;right:12%;height:1px;
-  background:var(--cm-toplight);pointer-events:none;}
-[data-cm-card]:hover{border-color:var(--cm-line-strong);}
-[data-cm-kv]{display:grid;grid-template-columns:96px 1fr;gap:var(--cm-s2) var(--cm-s4);font-size:var(--cm-f-sm);}
-[data-cm-kv] b{font-weight:500;color:var(--cm-text-dim);}
-[data-cm-mono]{font-family:var(--cm-mono);font-size:var(--cm-f-sm);word-break:break-all;}
-[data-cm-pre]{background:var(--cm-base);border-radius:var(--cm-r-md);border:1px solid var(--cm-line-soft);
-  padding:var(--cm-s3) var(--cm-s4);overflow:auto;max-height:60vh;
-  font-family:var(--cm-mono);font-size:var(--cm-f-sm);white-space:pre-wrap;
-  word-break:break-word;margin:0;line-height:1.55;}
-[data-cm-actions]{display:flex;flex-wrap:wrap;row-gap:var(--cm-s2);gap:var(--cm-s2);margin-top:var(--cm-s4);}
-
-/* ── 表单控件：focus 用光晕而不是只换边框色 ── */
-[data-cm-input],[data-cm-select]{background:var(--cm-base);border:1px solid var(--cm-line-strong);
-  border-radius:var(--cm-r-sm);color:inherit;padding:5px 9px;font-size:var(--cm-f-sm);font-family:inherit;
-  outline:none;box-sizing:border-box;
-  transition:border-color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease);}
-[data-cm-input]:focus,[data-cm-select]:focus{border-color:var(--cm-accent);box-shadow:var(--cm-ring);}
-[data-cm-form]{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
-  gap:var(--cm-s3) var(--cm-s4);align-items:end;max-width:1000px;}
-[data-cm-sec]{grid-column:1 / -1;margin:var(--cm-s5) 0 var(--cm-s1);font-size:var(--cm-f-xs);font-weight:650;
-  color:var(--cm-text-dim);letter-spacing:.04em;text-transform:uppercase;}
-[data-cm-field]{display:flex;flex-direction:column;gap:var(--cm-s1);min-width:0;}
-[data-cm-field] label{font-size:var(--cm-f-xs);color:var(--cm-text-dim);}
-[data-cm-checkline]{display:inline-flex;align-items:center;gap:var(--cm-s2);
-  font-size:var(--cm-f-xs);color:var(--cm-text-2);cursor:pointer;margin-top:var(--cm-s2);}
-
-/* ── 待确认区 ── */
-[data-cm-pending]{flex:none;border-top:1px solid var(--cm-line);background:var(--cm-layer-2);
-  max-height:34vh;overflow:auto;}
-[data-cm-phead]{display:flex;align-items:center;gap:var(--cm-s3);padding:var(--cm-s3) var(--cm-s6);
-  font-size:var(--cm-f-sm);font-weight:650;}
-[data-cm-prow]{display:flex;align-items:center;gap:var(--cm-s4);padding:var(--cm-s2) var(--cm-s6);
-  border-top:1px solid var(--cm-line-soft);
-  transition:background-color var(--cm-fast) var(--cm-ease);}
-[data-cm-prow]:hover{background:var(--cm-hover);}
-[data-cm-psummary]{flex:1;min-width:0;font-size:var(--cm-f-sm);}
-[data-cm-pexpiry]{font-size:var(--cm-f-xs);color:var(--cm-text-dim);font-variant-numeric:tabular-nums;}
-
-/* 预演清单：确认之前把「会发生什么」摊开，危险项与保险项用不同色调区分 */
-[data-cm-plan]{margin-top:var(--cm-s2);display:flex;flex-direction:column;gap:2px;
-  font-size:var(--cm-f-xs);line-height:1.6;}
-[data-cm-planitem]{color:var(--cm-text-2);}
-[data-cm-planitem][data-tone='danger']{color:var(--cm-danger);}
-[data-cm-planitem][data-tone='warn']{color:var(--cm-warn-text);}
-[data-cm-planitem][data-tone='ok']{color:var(--cm-ok);}
-[data-cm-planblock]{margin-top:var(--cm-s1);padding:2px 8px;border-radius:var(--cm-r-xs);
-  color:var(--cm-warn-text);background:var(--cm-warn-soft);
-  box-shadow:inset 0 0 0 1px var(--cm-warn-line);}
-
-/* ── 任务抽屉：长操作在地板上排队，进度与尾部输出都在这里 ── */
-[data-cm-jobs]{flex:none;border-top:1px solid var(--cm-line);background:var(--cm-layer-2);
-  max-height:32vh;overflow:auto;}
-[data-cm-jhead]{display:flex;align-items:center;gap:var(--cm-s3);padding:var(--cm-s3) var(--cm-s6);
-  font-size:var(--cm-f-sm);font-weight:650;}
-[data-cm-jrow]{display:flex;align-items:center;gap:var(--cm-s3);padding:var(--cm-s2) var(--cm-s6);
-  border-top:1px solid var(--cm-line-soft);}
-[data-cm-jmain]{flex:1;min-width:0;font-size:var(--cm-f-sm);}
-[data-cm-jlabel]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-[data-cm-jmeta]{font-size:var(--cm-f-xs);color:var(--cm-text-dim);font-variant-numeric:tabular-nums;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-[data-cm-jstate]{flex:none;font-size:var(--cm-f-xs);padding:1px 7px;border-radius:var(--cm-r-xs);
-  color:var(--cm-text-2);background:var(--cm-surface);box-shadow:inset 0 0 0 1px var(--cm-line);}
-[data-cm-jstate][data-tone='running']{color:var(--cm-accent);box-shadow:inset 0 0 0 1px var(--cm-accent-line);}
-[data-cm-jstate][data-tone='failed']{color:var(--cm-danger);box-shadow:inset 0 0 0 1px var(--cm-danger-line);}
-[data-cm-jstate][data-tone='done']{color:var(--cm-ok);box-shadow:inset 0 0 0 1px var(--cm-ok-line);}
-[data-cm-jtail]{margin:0 var(--cm-s6) var(--cm-s3);max-height:22vh;}
-
-/* ── 时间窗切换（1h / 6h / 24h）：只在负载卡上用 ── */
-[data-cm-range]{display:inline-flex;gap:2px;flex:none;}
-[data-cm-rangeitem]{border:0;background:none;padding:0 4px;font:inherit;font-size:var(--cm-f-xs);
-  color:var(--cm-text-dim);cursor:pointer;border-radius:var(--cm-r-xs);}
-[data-cm-rangeitem][data-on]{color:var(--cm-accent);background:var(--cm-accent-soft);
-  box-shadow:inset 0 0 0 1px var(--cm-accent-line);}
-
-/* ── 健康检查：状态徽章 + 最近几次输出 ── */
-[data-cm-health]{margin-left:var(--cm-s2);padding:1px 7px;border-radius:var(--cm-r-xs);
-  font-size:var(--cm-f-xs);font-weight:600;color:var(--cm-text-2);
-  background:var(--cm-surface);box-shadow:inset 0 0 0 1px var(--cm-line);}
-[data-cm-health][data-tone='healthy']{color:var(--cm-ok);background:var(--cm-ok-soft);
-  box-shadow:inset 0 0 0 1px var(--cm-ok-line);}
-[data-cm-health][data-tone='unhealthy']{color:var(--cm-danger);background:var(--cm-danger-soft);
-  box-shadow:inset 0 0 0 1px var(--cm-danger-line);}
-[data-cm-health][data-tone='starting']{color:var(--cm-warn-text);background:var(--cm-warn-soft);
-  box-shadow:inset 0 0 0 1px var(--cm-warn-line);}
-[data-cm-healthlog]{display:flex;flex-direction:column;gap:3px;font-size:var(--cm-f-xs);}
-[data-cm-healthrow]{display:flex;gap:var(--cm-s2);align-items:baseline;min-width:0;
-  color:var(--cm-text-2);}
-[data-cm-healthrow][data-tone='bad']{color:var(--cm-danger);}
-[data-cm-healthout]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  font-family:var(--cm-mono);}
-
-/* ── 空态 / 提示条 ── */
-[data-cm-empty]{padding:var(--cm-s7) var(--cm-s5);text-align:center;color:var(--cm-text-dim);
-  font-size:var(--cm-f-sm);line-height:1.7;}
-[data-cm-toast]{position:sticky;bottom:var(--cm-s4);margin:0 var(--cm-s6) var(--cm-s4);
-  padding:var(--cm-s3) var(--cm-s4);border-radius:var(--cm-r-md);font-size:var(--cm-f-sm);line-height:1.5;
-  background:var(--cm-layer-2);border:1px solid var(--cm-line-strong);
-  box-shadow:var(--cm-shadow-lg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}
-[data-cm-toast][data-bad]{border-color:var(--cm-danger-line);color:var(--cm-danger);}
-[data-cm-warn]{color:var(--cm-warn-text);}
-[data-cm-dim]{color:var(--cm-text-dim);}
-
-/* ── 胶囊标签 ── */
-[data-cm-chips]{display:flex;gap:var(--cm-s2);flex-wrap:wrap;}
-[data-cm-chip]{border:1px solid var(--cm-line-strong);border-radius:var(--cm-r-full);
-  padding:3px 11px;font-size:var(--cm-f-xs);cursor:pointer;background:transparent;color:var(--cm-text-2);
-  font-family:inherit;line-height:1.4;
-  transition:background-color var(--cm-fast) var(--cm-ease),border-color var(--cm-fast) var(--cm-ease),
-    color var(--cm-fast) var(--cm-ease);}
-[data-cm-chip]:hover{background:var(--cm-hover);color:var(--cm-text);}
-[data-cm-chip]:focus-visible{outline:none;box-shadow:var(--cm-ring);}
-[data-cm-chip][data-on]{background:var(--cm-accent);border-color:transparent;color:var(--cm-on-accent);}
-
-/* ── 顶部导航：分段控件质感 ── */
-[data-cm-nav]{display:flex;gap:2px;align-items:center;padding:3px;
-  border-radius:var(--cm-r-md);background:var(--cm-layer-2);
-  border:1px solid var(--cm-line-soft);box-shadow:var(--cm-inset-groove);}
-[data-cm-nav] button{border:1px solid transparent;background:transparent;color:var(--cm-text-dim);
-  font-family:inherit;font-size:var(--cm-f-sm);border-radius:var(--cm-r-sm);padding:5px 12px;cursor:pointer;
-  line-height:1.4;
-  transition:background-color var(--cm-fast) var(--cm-ease),color var(--cm-fast) var(--cm-ease),
-    box-shadow var(--cm-fast) var(--cm-ease);}
-[data-cm-nav] button:hover{background:var(--cm-hover);color:var(--cm-text);}
-[data-cm-nav] button[data-on]{background:var(--cm-active);color:var(--cm-text);
-  border-color:var(--cm-accent-line);box-shadow:var(--cm-glow-top),var(--cm-glow-accent);}
-
-/* ── compose 项目卡片 ── */
-[data-cm-projgrid]{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--cm-s3);}
-[data-cm-projcard]{border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-md);
-  padding:var(--cm-s3) var(--cm-s4);cursor:pointer;background:var(--cm-surface);text-align:left;
-  color:inherit;font-family:inherit;width:100%;box-shadow:var(--cm-shadow-sm);
-  transition:background-color var(--cm-fast) var(--cm-ease),border-color var(--cm-fast) var(--cm-ease),
-    box-shadow var(--cm-fast) var(--cm-ease),transform var(--cm-fast) var(--cm-ease);}
-[data-cm-projcard]:hover{background:var(--cm-surface-hover);border-color:var(--cm-line-strong);
-  box-shadow:var(--cm-shadow-md);transform:translateY(-1px);}
-[data-cm-projcard][data-on]{border-color:var(--cm-accent-line);background:var(--cm-accent-soft);}
-
-/* ── 表格：独立边框 + 行 hover ── */
-[data-cm-table]{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--cm-f-sm);}
-[data-cm-table] th{text-align:left;font-weight:650;font-size:var(--cm-f-xs);color:var(--cm-text-dim);
-  padding:var(--cm-s2) var(--cm-s3);border-bottom:1px solid var(--cm-line-soft);
-  white-space:nowrap;letter-spacing:.02em;}
-[data-cm-table] td{padding:7px var(--cm-s3);border-bottom:1px solid var(--cm-line-soft);vertical-align:top;}
-[data-cm-table] tbody tr{transition:background-color var(--cm-fast) var(--cm-ease);}
-[data-cm-table] tbody tr:hover{background:var(--cm-hover);}
-[data-cm-table] tbody tr:last-child td{border-bottom:0;}
-
-
-[data-cm-netrow]{padding:var(--cm-s3) 0;border-top:1px solid var(--cm-line-soft);}
-[data-cm-netrow]:first-of-type{border-top:0;}
-[data-cm-editor]{width:100%;box-sizing:border-box;min-height:320px;resize:vertical;outline:none;
-  background:var(--cm-base);color:inherit;border:1px solid var(--cm-line-strong);
-  border-radius:var(--cm-r-md);padding:var(--cm-s3);
-  font-family:var(--cm-mono);font-size:var(--cm-f-sm);line-height:1.6;
-  transition:border-color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease);}
-[data-cm-editor]:focus{border-color:var(--cm-accent);box-shadow:var(--cm-ring);}
-[data-cm-logbox]{font-family:var(--cm-mono);font-size:var(--cm-f-sm);
-  line-height:1.6;white-space:pre-wrap;word-break:break-all;max-height:360px;overflow:auto;
-  background:var(--cm-base);border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-md);
-  padding:var(--cm-s3);margin:0;}
-[data-cm-line]{display:flex;gap:var(--cm-s3);align-items:center;flex-wrap:wrap;}
-
-/* ── 状态标签：柔色底 + 同色描边 ── */
-/* 容器视图的返回入口：跟普通 tab 同形，但更暗一档，读起来像「往回」 */
-[data-cm-back]{margin-right:var(--cm-s3);color:var(--cm-text-dim);}
-[data-cm-back]:hover{color:var(--cm-accent);}
-[data-cm-tag]{font-size:var(--cm-f-xs);border-radius:var(--cm-r-full);padding:2px 8px;line-height:1.5;
-  border:1px solid var(--cm-line-strong);white-space:nowrap;
-  transition:border-color var(--cm-fast) var(--cm-ease),color var(--cm-fast) var(--cm-ease),
-    background-color var(--cm-fast) var(--cm-ease);}
-[data-cm-tag][data-ok]{border-color:var(--cm-ok-line);color:var(--cm-ok);background:var(--cm-ok-soft);}
-[data-cm-tag][data-bad]{border-color:var(--cm-danger-line);color:var(--cm-danger);background:var(--cm-danger-soft);}
-[data-cm-tag][data-warn]{border-color:var(--cm-warn-line);color:var(--cm-warn-text);background:var(--cm-warn-soft);}
-[data-cm-hintbox]{font-size:var(--cm-f-sm);color:var(--cm-text-dim);margin-top:var(--cm-s2);line-height:1.6;}
-/* ── Podman secret：名字一行，值永不回显 ── */
-[data-cm-secrets]{display:flex;flex-direction:column;gap:var(--cm-s3);min-height:0;flex:1;}
-[data-cm-srow]{display:flex;align-items:flex-start;gap:var(--cm-s2);padding:6px 0;
-  border-top:1px solid var(--cm-line-soft);}
-[data-cm-srow]:first-child{border-top:0;}
-[data-cm-srow] [data-cm-btn]{flex:none;}
-
-/* ── Quadlet：一行一个 unit，状态点 + 文件 + 镜像 ── */
-[data-cm-quadlet]{display:flex;flex-direction:column;gap:var(--cm-s3);min-height:0;flex:1;}
-[data-cm-qrow]{display:flex;align-items:flex-start;gap:var(--cm-s2);padding:6px 0;
-  border-top:1px solid var(--cm-line-soft);}
-[data-cm-qrow]:first-child{border-top:0;}
-[data-cm-qname]{font-size:var(--cm-f-sm);line-height:1.45;
-  font-family:var(--cm-mono);word-break:break-all;}
-[data-cm-qmeta]{font-size:var(--cm-f-xs);line-height:1.5;margin-top:1px;word-break:break-word;}
-
-/* ── 能力体检：一条一条列，状态点用 Dot，修复命令可复制 ── */
-[data-cm-cap]{display:flex;flex-direction:column;gap:var(--cm-s3);min-height:0;flex:1;}
-[data-cm-chipwrap]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;}
-[data-cm-capsum]{margin-bottom:var(--cm-s2);}
-[data-cm-caplist]{display:flex;flex-direction:column;min-height:0;}
-[data-cm-caprow]{display:flex;align-items:flex-start;gap:var(--cm-s2);
-  padding:6px 0;border-top:1px solid var(--cm-line-soft);}
-[data-cm-caprow]:first-child{border-top:0;}
-[data-cm-capname]{font-size:var(--cm-f-sm);line-height:1.45;color:var(--cm-text);}
-[data-cm-capdetail]{font-size:var(--cm-f-xs);line-height:1.5;margin-top:1px;word-break:break-word;}
-[data-cm-caprow] [data-cm-btn]{flex:none;}
-
-/* ── 容器内网络排障：判读在上，原始输出折在下面 ── */
-[data-cm-diag]{display:flex;flex-direction:column;gap:var(--cm-s3);min-height:0;flex:1;}
-[data-cm-diaghost]{width:150px;flex:none;padding:4px 8px;font-size:var(--cm-f-sm);box-sizing:border-box;}
-[data-cm-diagport]{width:72px;flex:none;padding:4px 8px;font-size:var(--cm-f-sm);box-sizing:border-box;}
-[data-cm-dnotes]{display:flex;flex-direction:column;gap:var(--cm-s1);}
-[data-cm-dnote]{font-size:var(--cm-f-sm);line-height:1.5;padding:5px var(--cm-s2);
-  border-left:2px solid var(--cm-line-strong);color:var(--cm-text);}
-[data-cm-dnote][data-level='warn']{border-left-color:var(--cm-danger);color:var(--cm-danger);}
-[data-cm-dnote][data-level='ok']{border-left-color:var(--cm-accent);}
-[data-cm-dnote][data-level='unknown']{border-left-color:var(--cm-line-strong);color:var(--cm-text-dim);}
-[data-cm-dsecs]{display:flex;flex-direction:column;gap:var(--cm-s1);min-height:0;}
-[data-cm-dsec]{border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-sm);
-  background:var(--cm-layer-2);overflow:hidden;}
-[data-cm-dsec] summary{cursor:pointer;padding:5px var(--cm-s2);font-size:var(--cm-f-sm);
-  color:var(--cm-text);list-style:none;}
-[data-cm-dsec] summary::-webkit-details-marker{display:none;}
-[data-cm-dsec] summary::before{content:'▸';display:inline-block;width:12px;
-  color:var(--cm-text-dim);transition:transform var(--cm-fast) var(--cm-ease);}
-[data-cm-dsec][open] summary::before{transform:rotate(90deg);}
-[data-cm-dout]{margin:0;padding:var(--cm-s2);border-top:1px solid var(--cm-line-soft);
-  font-family:var(--cm-mono);font-size:var(--cm-f-xs);
-  line-height:1.55;white-space:pre-wrap;word-break:break-word;color:var(--cm-text);
-  max-height:280px;overflow:auto;}
-
-/* ── 容器内文件：左边目录树，右边编辑器（窄屏上下堆） ── */
-[data-cm-files]{display:flex;flex-direction:column;gap:var(--cm-s3);min-height:0;flex:1;}
-[data-cm-fhead]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;}
-[data-cm-crumbs]{display:flex;align-items:center;gap:2px;flex:1;min-width:0;flex-wrap:wrap;
-  font-family:var(--cm-mono);font-size:var(--cm-f-sm);}
-[data-cm-crumb]{border:0;background:none;color:var(--cm-text-dim);cursor:pointer;
-  padding:2px 5px;border-radius:var(--cm-r-xs);font:inherit;
-  transition:background-color var(--cm-fast) var(--cm-ease),color var(--cm-fast) var(--cm-ease);}
-[data-cm-crumb]:hover{background:var(--cm-hover);color:var(--cm-text);}
-[data-cm-crumb]:focus-visible{outline:none;box-shadow:var(--cm-ring);}
-[data-cm-crumbsep]{color:var(--cm-text-dim);opacity:.6;}
-[data-cm-facts]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;justify-content:flex-end;}
-[data-cm-btn][data-cm-compact]{padding:3px 8px;font-size:var(--cm-f-xs);}
-[data-cm-input][data-cm-fnew]{width:132px;flex:none;padding:4px 8px;font-size:var(--cm-f-sm);box-sizing:border-box;}
-[data-cm-fgrid]{display:flex;gap:var(--cm-s4);min-height:0;flex:1;align-items:flex-start;}
-[data-cm-fcol]{flex:0 0 300px;min-width:0;display:flex;flex-direction:column;
-  border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-md);background:var(--cm-layer-2);
-  overflow:hidden;max-height:520px;}
-[data-cm-flist]{overflow:auto;min-height:0;}
-[data-cm-frow]{display:flex;align-items:center;gap:var(--cm-s2);padding:4px var(--cm-s2);
-  border-bottom:1px solid var(--cm-line-soft);
-  transition:background-color var(--cm-fast) var(--cm-ease);}
-[data-cm-frow]:last-child{border-bottom:0;}
-[data-cm-frow]:hover{background:var(--cm-surface-hover);}
-[data-cm-frow][data-on]{background:var(--cm-accent-soft);}
-[data-cm-fopen]{display:flex;align-items:center;gap:var(--cm-s2);border:0;background:none;
-  color:inherit;font:inherit;cursor:pointer;flex:1;min-width:0;text-align:left;padding:0;}
-[data-cm-fopen]:focus-visible{outline:none;box-shadow:var(--cm-ring);border-radius:var(--cm-r-xs);}
-[data-cm-ficon]{flex:none;width:12px;color:var(--cm-text-dim);font-size:var(--cm-f-xs);}
-[data-cm-ficon][data-kind='dir']{color:var(--cm-accent);}
-[data-cm-fname]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--cm-f-sm);}
-[data-cm-fsize]{flex:none;color:var(--cm-text-dim);font-size:var(--cm-f-xs);
-  font-variant-numeric:tabular-nums;}
-[data-cm-feditor]{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--cm-s2);
-  border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-md);background:var(--cm-layer-2);
-  padding:var(--cm-s3);min-height:0;}
-[data-cm-feh]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;}
-[data-cm-fename]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  font-family:var(--cm-mono);font-size:var(--cm-f-sm);}
-[data-cm-ftext]{flex:1;min-height:240px;resize:vertical;width:100%;box-sizing:border-box;
-  background:var(--cm-base);border:1px solid var(--cm-line-strong);border-radius:var(--cm-r-sm);
-  color:inherit;font-family:var(--cm-mono);font-size:var(--cm-f-sm);
-  line-height:1.55;padding:var(--cm-s2);outline:none;
-  transition:border-color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease);}
-[data-cm-ftext]:focus{border-color:var(--cm-accent);box-shadow:var(--cm-ring);}
-@media (max-width:900px){
-  [data-cm-fgrid]{flex-direction:column;}
-  [data-cm-fcol]{flex:none;width:100%;max-height:340px;}
-}
-
-/* ── 终端 ── */
-[data-cm-term-wrap]{display:flex;flex-direction:column;min-height:0;gap:var(--cm-s2);}
-[data-cm-term-bar]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;}
-[data-cm-term-bar-group]{display:inline-flex;align-items:center;gap:1px;
-  border:1px solid var(--cm-line-strong);border-radius:var(--cm-r-sm);
-  background:var(--cm-surface);overflow:hidden;}
-[data-cm-term-bar-group]>button{border:0;background:transparent;color:var(--cm-text-dim);
-  font:inherit;font-size:var(--cm-f-sm);line-height:1;padding:5px 8px;cursor:pointer;
-  transition:background-color var(--cm-fast) var(--cm-ease),color var(--cm-fast) var(--cm-ease);}
-[data-cm-term-bar-group]>button+button{border-left:1px solid var(--cm-line-soft);}
-[data-cm-term-bar-group]>button:hover:not([disabled]){background:var(--cm-hover);color:var(--cm-text);}
-[data-cm-term-bar-group]>button[disabled]{opacity:.4;cursor:not-allowed;}
-[data-cm-term-bar-group]>[data-cm-term-size]{min-width:34px;text-align:center;
-  font-variant-numeric:tabular-nums;color:var(--cm-text);cursor:default;font-size:var(--cm-f-sm);padding:5px 2px;}
-[data-cm-term]{position:relative;height:clamp(260px,60vh,560px);min-height:0;
-  border:1px solid var(--cm-line-strong);border-radius:var(--cm-r-md);
-  padding:6px 4px 6px 8px;background:var(--cm-base);overflow:hidden;
-  box-shadow:var(--cm-shadow-sm);
-  transition:border-color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease);}
-[data-cm-term]:focus-within{border-color:var(--cm-accent-line);
-  box-shadow:var(--cm-shadow-md),0 0 0 1px var(--cm-accent-line);}
-[data-cm-term] .xterm{height:100%;}
-[data-cm-term] .xterm-viewport{background:transparent!important;}
-[data-cm-term] .xterm-screen{cursor:text;}
-/* 连接中 / 断线时浮一层，不用滚回顶部找按钮 */
-[data-cm-term-overlay]{position:absolute;inset:0;z-index:10;display:flex;
-  flex-direction:column;align-items:center;justify-content:center;gap:var(--cm-s3);
-  padding:var(--cm-s4);text-align:center;
-  background:color-mix(in srgb,var(--cm-base) 86%,transparent);
-  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);}
-[data-cm-term-overlay][data-bad]{background:color-mix(in srgb,var(--cm-danger-soft) 45%,var(--cm-base));}
-[data-cm-term-overlay] [data-cm-overlay-title]{font-size:var(--cm-f-md);font-weight:650;color:var(--cm-text);}
-[data-cm-term-overlay] [data-cm-overlay-msg]{font-size:var(--cm-f-sm);color:var(--cm-text-dim);
-  max-width:46ch;line-height:1.6;word-break:break-word;}
-/* 全屏：铺到视口上，Esc 退出 */
-[data-cm-term-wrap][data-cm-full]{position:fixed;inset:0;z-index:9000;
-  background:var(--cm-base);padding:var(--cm-s4);gap:var(--cm-s3);}
-[data-cm-term-wrap][data-cm-full] [data-cm-term]{flex:1;height:auto;}
-[data-cm-term-wrap][data-cm-full]::after{content:'Esc 退出全屏';position:absolute;
-  right:var(--cm-s5);bottom:var(--cm-s3);font-size:var(--cm-f-xs);color:var(--cm-text-dim);
-  pointer-events:none;}
-
-/* ── 活动日志 ── */
-[data-cm-audit]{display:flex;flex-direction:column;gap:1px;}
-[data-cm-audit-row]{display:grid;grid-template-columns:88px 54px minmax(80px,0.9fr) minmax(90px,1fr) minmax(140px,1.6fr) 70px;
-  gap:var(--cm-s3);padding:6px var(--cm-s3);border-radius:var(--cm-r-sm);font-size:var(--cm-f-sm);
-  align-items:center;min-width:0;transition:background-color var(--cm-fast) var(--cm-ease);}
-[data-cm-audit-row]>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-[data-cm-audit-row]:hover{background:var(--cm-hover);}
-[data-cm-audit-row][data-head]{font-weight:650;color:var(--cm-text-dim);
-  border-bottom:1px solid var(--cm-line);border-radius:0;position:sticky;top:0;
-  background:var(--cm-base);z-index:1;}
-[data-cm-audit-row][data-bad]{color:var(--cm-danger);}
-[data-cm-audit-row][data-bad] span:last-child{font-weight:600;}
-[data-cm-audit-tag]{font-family:var(--cm-mono);font-size:var(--cm-f-xs);
-  padding:1px 6px;border:1px solid var(--cm-line);border-radius:var(--cm-r-sm);
-  color:var(--cm-text-dim);}
-[data-cm-audit-tag][data-panel]{border-color:var(--cm-ok-line);color:var(--cm-ok);background:var(--cm-ok-soft);}
-
-/* ── 端口胶囊：能点开的那种 ── */
-a[data-cm-portpill]{text-decoration:none;}
-a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);}
-[data-cm-portext]{margin-left:3px;font-size:var(--cm-f-xs);opacity:.85;}
-
-/* 退出码后面跟一个短标签（SIGKILL / SIGSEGV），完整解释留在 title 里 */
-[data-cm-exitshort]{font-style:normal;margin-left:5px;font-size:var(--cm-f-xs);
-  opacity:.85;letter-spacing:.02em;}
-
-/* ── 窄屏（≤600px）：只修会溢出、会被裁的地方，不动信息密度 ── */
-@media (max-width:600px){
-  /* tab 栏：不换行、可横滚，别把四个标签竖着堆起来 */
-  [data-cm-tabs]{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
-  [data-cm-tabs]::-webkit-scrollbar{display:none;}
-  /* 容器行：允许折行，长镜像名不撑破 */
-  [data-cm-row]{flex-wrap:wrap;row-gap:3px;}
-  [data-cm-row]>*{min-width:0;}
-  /* 宿主信息两块并排 → 单列 */
-  [data-cm-host]{grid-template-columns:1fr;}
-  /* 活动日志六列挤不下：只留 时间/动作/说明 三列，其余藏掉，表头同规则对齐 */
-  [data-cm-audit-row]{grid-template-columns:64px 1fr auto;}
-  [data-cm-audit-row]>span:nth-child(2),
-  [data-cm-audit-row]>span:nth-child(4),
-  [data-cm-audit-row]>span:nth-child(6){display:none;}
-  /* 窄屏触控目标放大：可点元素统一过 24px 底线 */
-  [data-cm-btn]{min-height:32px;}
-  [data-cm-chip]{min-height:30px;}
-  [data-cm-tab]{min-height:36px;}
-}
-/* 中间断点（≤700px）：双栏 body 转单栏，列表占上半、详情占下半 ——
-   600-900px 区间的 detail 不再被 300px 左栏挤到只剩几百像素 */
-@media (max-width:700px){
-  [data-cm-body]{flex-direction:column;}
-  [data-cm-list]{width:100%;max-height:42%;border-right:0;
-    border-bottom:1px solid var(--cm-line-soft);}
-  [data-cm-dbody]{padding:var(--cm-s3) var(--cm-s4) var(--cm-s5);}
-}
-@container (max-width:700px){
-  [data-cm-body]{flex-direction:column;}
-  [data-cm-list]{width:100%;max-height:42%;border-right:0;
-    border-bottom:1px solid var(--cm-line-soft);}
-  [data-cm-top],[data-cm-nav]{flex-wrap:wrap;}
-}
-
-/* ═══ Obsidian Glass HUD：新增部件的材质与刻度 ═══ */
-
-/* 主按钮样式已并入基线段 data-primary（原来这里有一份后置覆盖，维护会漂移）。 */
-
-/* 刷新按钮的 4 秒脉冲环：和数据刷新同一个节拍，不是装饰动画 */
-[data-cm-pulsedot]{position:relative;width:6px;height:6px;flex:none;border-radius:var(--cm-r-full);
-  background:var(--cm-ok);box-shadow:var(--cm-glow-ok);}
-[data-cm-pulsedot]::after{content:'';position:absolute;inset:-2px;border-radius:inherit;
-  border:1px solid var(--cm-ok);opacity:0;animation:cm-pulse 4s var(--cm-ease) infinite;}
-@keyframes cm-pulse{
-  0%{opacity:.5;transform:scale(.72);}
-  45%{opacity:0;transform:scale(1.55);}
-  100%{opacity:0;transform:scale(1.55);}}
-
-/* 待确认计数：0 条时是灰字，有货才点亮成琥珀胶囊 —— 别用常亮的红点逼人习惯警报 */
-[data-cm-pendingbadge]{color:var(--cm-text-dim);}
-[data-cm-pendingbadge][data-on]{margin-left:6px;padding:0 7px;border-radius:var(--cm-r-xs);
-  color:var(--cm-warn);font-weight:600;background:var(--cm-warn-soft);
-  box-shadow:inset 0 0 0 1px var(--cm-warn-line);}
-
-/* 任务计数：跟待确认同一个规矩 —— 没活儿的时候是一句话，有活儿才点亮 */
-[data-cm-jobbadge]{color:var(--cm-text-dim);border:0;background:none;font:inherit;
-  padding:0;cursor:pointer;}
-[data-cm-jobbadge][data-on]{margin-left:6px;padding:0 7px;border-radius:var(--cm-r-xs);
-  color:var(--cm-accent);font-weight:600;background:var(--cm-accent-soft);
-  box-shadow:inset 0 0 0 1px var(--cm-accent-line);}
-
-/* ── Bento：宿主三格遥测（负载 / 内存 / 主盘） ── */
-[data-cm-bento]{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--cm-s3);
-  margin-top:var(--cm-s1);}
-[data-cm-tile]{position:relative;border:var(--cm-hairline);border-radius:var(--cm-r-sm);
-  background:var(--cm-layer-2);padding:var(--cm-s3);min-width:0;overflow:hidden;}
-[data-cm-tilehead]{display:flex;align-items:center;gap:6px;font-size:var(--cm-f-xs);
-  color:var(--cm-text-dim);letter-spacing:.04em;}
-[data-cm-tileicon]{display:flex;color:var(--cm-accent);opacity:.85;}
-[data-cm-big]{font-size:var(--cm-f-2xl);font-weight:600;line-height:1.15;margin-top:4px;
-  font-variant-numeric:tabular-nums;letter-spacing:-.02em;}
-[data-cm-bigunit]{font-size:var(--cm-f-md);font-weight:500;color:var(--cm-text-2);margin-left:1px;}
-[data-cm-tilesub]{font-size:var(--cm-f-xs);color:var(--cm-text-2);margin-top:2px;
-  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-[data-cm-hint]{font-size:var(--cm-f-xs);color:var(--cm-text-dim);}
-
-/* 负载折线：线细、面积淡，最后一点标一个实心圆（当前值） */
-[data-cm-spark]{display:block;width:100%;height:28px;margin-top:var(--cm-s2);}
-[data-cm-spark-area]{fill:var(--cm-accent-soft);stroke:none;}
-[data-cm-spark-line]{fill:none;stroke:var(--cm-accent);stroke-width:1.5;
-  stroke-linejoin:round;stroke-linecap:round;}
-[data-cm-spark-dot]{fill:var(--cm-accent);}
-
-/* ── 三格信息矩阵（面板 / 危险操作 / AI） ── */
-[data-cm-matrix]{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--cm-s3);}
-[data-cm-cell]{border:var(--cm-hairline);border-radius:var(--cm-r-sm);
-  background:var(--cm-layer-2);padding:var(--cm-s3);min-width:0;}
-[data-cm-cellhead]{display:flex;align-items:center;gap:6px;font-size:var(--cm-f-sm);
-  margin-bottom:var(--cm-s1);}
-[data-cm-cellhead] strong{font-weight:600;}
-[data-cm-cellbody]{font-size:var(--cm-f-xs);color:var(--cm-text-2);line-height:1.65;}
-
-/* ── 节点：两张子卡 + 等宽技术徽章 ── */
-[data-cm-nodes]{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--cm-s3);}
-[data-cm-nodecard]{border:var(--cm-hairline);border-radius:var(--cm-r-sm);
-  background:var(--cm-layer-2);padding:var(--cm-s3);min-width:0;}
-[data-cm-nodehead]{display:flex;align-items:center;gap:6px;font-size:var(--cm-f-sm);
-  margin-bottom:var(--cm-s1);}
-[data-cm-tech]{display:flex;flex-wrap:wrap;gap:4px;}
-[data-cm-tip]{font-family:var(--cm-mono);font-size:var(--cm-f-xs);
-  line-height:1.7;padding:0 6px;border-radius:var(--cm-r-xs);
-  border:1px solid var(--cm-line-soft);background:var(--cm-layer-2);
-  color:var(--cm-text-2);white-space:nowrap;}
-
-/* 配置页的分段控件：同一套凹槽 + 亮药丸语言 */
-[data-cm-seg]{display:inline-flex;gap:2px;padding:3px;margin-bottom:var(--cm-s4);
-  border-radius:var(--cm-r-md);background:var(--cm-layer-2);
-  border:1px solid var(--cm-line-soft);box-shadow:var(--cm-inset-groove);}
-[data-cm-segitem][data-active]{background:var(--cm-active);color:var(--cm-text);
-  box-shadow:var(--cm-glow-top);}
-
-/* 窄屏：三格与两格全部退成单列，别横向挤成一坨 */
-@media (max-width:600px){
-  [data-cm-bento],[data-cm-matrix],[data-cm-nodes]{grid-template-columns:1fr;}
-}
-/* ── 骨架：首屏读取时的占位，shimmer 全部用主题令牌调色 ── */
-[data-cm-skeleton]{display:flex;flex-direction:column;gap:var(--cm-s2);padding:var(--cm-s3);}
-[data-cm-skeleton]>div{height:46px;border-radius:var(--cm-r-sm);
-  background:linear-gradient(90deg,var(--cm-hover) 25%,var(--cm-surface-hover) 50%,var(--cm-hover) 75%);
-  background-size:200% 100%;animation:cm-shimmer 1.4s linear infinite;}
-[data-cm-skeleton]>div:nth-child(2){animation-delay:.12s;}
-[data-cm-skeleton]>div:nth-child(3){animation-delay:.24s;}
-@keyframes cm-shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
-
-/* ── 遥测轻闪：数字变化时 DOM 重建（key=值），动画重放一次提示「更新了」 ── */
-[data-cm-big]{animation:cm-tick .6s var(--cm-ease);}
-@keyframes cm-tick{from{opacity:.35;}to{opacity:1;}}
-
-/* ── 尊重系统的降低动效偏好 ── */
-@media (prefers-reduced-motion:reduce){
-  [data-cm-page] *,[data-cm-page] *::before,[data-cm-page] *::after{
-    transition-duration:.01ms!important;animation-duration:.01ms!important;
-    animation-iteration-count:1!important;scroll-behavior:auto!important;}
-}
+  var client_default = `\r
+/* ══════════════════════════════════════════════════════════\r
+   设计令牌层\r
+   所有组件只从这一层取值：改一处，全局跟着变。\r
+   色彩全部映射 DSH 的 --dsw-alias-*，亮/暗主题自动切换。\r
+   ══════════════════════════════════════════════════════════ */\r
+[data-cm-page]{display:flex;flex-direction:column;height:100%;min-height:0;overflow:hidden;box-sizing:border-box;container-type:inline-size;\r
+  padding-top:var(--dsh-frame-top-clearance,0px);color:var(--cm-text);\r
+  background:var(--cm-canvas-glow),var(--cm-base);\r
+  font-size:calc(var(--cm-f-md) + var(--dsh-content-font-delta,0px));line-height:1.5;-webkit-font-smoothing:antialiased;\r
+  /* ── 颜色全部派生自 DSH 主题令牌 ──\r
+     这里写的是**亮色基线**；暗色只覆盖 9 个会发光的令牌，见下面 body[data-ds-dark-theme] 那一块。\r
+     宿主换主题 = 换这套 alias 令牌，面板自动跟上，不需要再改一次。\r
+     色值只允许写在这一批 --cm-* 定义行里（test/theme.test.mjs 会过滤这些行）。 */\r
+  --cm-text:var(--dsw-alias-label-primary,currentColor);\r
+  --cm-text-2:var(--dsw-alias-label-secondary,currentColor);\r
+  --cm-text-dim:var(--dsw-alias-label-secondary,#6b7280);\r
+  --cm-base:var(--dsw-alias-bg-base,transparent);\r
+  --cm-surface:var(--dsw-alias-card-fill,rgba(128,128,128,.08));\r
+  --cm-surface-hover:var(--dsw-alias-card-fill-hover,rgba(128,128,128,.12));\r
+  /* 凹槽 / 子卡 / 左栏：在底色与卡面之间取一档，亮暗两边都能分层 */\r
+  --cm-layer-2:color-mix(in srgb,var(--cm-surface) 55%,var(--cm-base));\r
+  --cm-active:var(--dsw-alias-button-elevated-fill,#e6e7ea);\r
+  --cm-hover:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,.1));\r
+  --cm-selected:var(--dsw-alias-border-selected,#adb2b8);\r
+  /* 强调色用 DSH 自己的静态蓝（和终端 readTermTheme() 同一套），不用 brand-primary ——\r
+     那是反色令牌（亮色近黑、暗色近白），拿它当强调色会得到黑药丸 / 白药丸。 */\r
+  --cm-accent:var(--dsw-static-blue-600,#2563eb);\r
+  --cm-accent-hover:color-mix(in srgb,var(--cm-accent) 82%,var(--cm-text));\r
+  --cm-on-accent:var(--dsw-static-neutral-bluish-00,#ffffff);\r
+  --cm-ok:var(--dsw-alias-state-success-primary,#22c55e);\r
+  --cm-warn:var(--dsw-alias-state-warn-primary,#f59e0b);\r
+  --cm-warn-text:var(--dsw-alias-state-warn-label,#dd8629);\r
+  --cm-danger:var(--dsw-alias-state-error-primary,#ef4444);\r
+  --cm-idle:var(--dsw-alias-label-tertiary,#6b7280);\r
+  /* 线条由文字色派生：亮色得「黑 8%」、暗色得「白 8%」，一条公式两套成立 */\r
+  --cm-line-soft:color-mix(in srgb,var(--cm-text) 8%,transparent);\r
+  --cm-line:color-mix(in srgb,var(--cm-text) 12%,transparent);\r
+  --cm-line-strong:color-mix(in srgb,var(--cm-text) 20%,transparent);\r
+  --cm-hairline:1px solid var(--cm-line-soft);\r
+  /* 亮色不发光：用一圈强调色细描边代替光晕，同一个令牌名，两套视觉 */\r
+  --cm-edge-light:color-mix(in srgb,var(--cm-text) 10%,transparent);\r
+  --cm-toplight:linear-gradient(90deg,transparent,var(--cm-edge-light),transparent);\r
+  --cm-glass:color-mix(in srgb,var(--cm-base) 84%,transparent);\r
+  --cm-canvas-glow:linear-gradient(transparent,transparent);\r
+  --cm-glow-accent:0 0 0 1px var(--cm-accent-line);\r
+  --cm-glow-ok:0 0 0 1px var(--cm-ok-line);\r
+  --cm-glow-warn:0 0 0 1px var(--cm-warn-line);\r
+  --cm-glow-top:inset 0 1px 0 color-mix(in srgb,var(--cm-text) 4%,transparent);\r
+  --cm-inset-groove:inset 0 1px 2px color-mix(in srgb,var(--cm-text) 6%,transparent);\r
+  --cm-blur:blur(12px);\r
+  /* ── 派生柔色：徽标、选中底、hover 都用它，避免满屏实心色块 ── */\r
+  --cm-accent-soft:color-mix(in srgb,var(--cm-accent) 14%,transparent);\r
+  --cm-accent-line:color-mix(in srgb,var(--cm-accent) 42%,transparent);\r
+  --cm-danger-soft:color-mix(in srgb,var(--cm-danger) 14%,transparent);\r
+  --cm-danger-line:color-mix(in srgb,var(--cm-danger) 42%,transparent);\r
+  --cm-ok-soft:color-mix(in srgb,var(--cm-ok) 14%,transparent);\r
+  --cm-ok-line:color-mix(in srgb,var(--cm-ok) 42%,transparent);\r
+  --cm-warn-soft:color-mix(in srgb,var(--cm-warn) 16%,transparent);\r
+  --cm-warn-line:color-mix(in srgb,var(--cm-warn) 42%,transparent);\r
+  /* ── 间距刻度：8px 基准（4 / 8 / 12 / 16 / 20 / 24 / 32），卡片内边距 20、外边距 16 ── */\r
+  --cm-s1:4px;--cm-s2:8px;--cm-s3:12px;--cm-s4:16px;--cm-s5:20px;--cm-s6:24px;--cm-s7:32px;\r
+  /* ── 圆角刻度：大卡片 14、分区 12、列表项与输入框 10、标签胶囊 6（四档拉开不重复） ── */\r
+  --cm-r-xs:6px;--cm-r-sm:10px;--cm-r-md:12px;--cm-r-lg:14px;--cm-r-full:999px;\r
+  /* ── 字号刻度：封死 6 档（12 / 13 / 14 / 16 / 22 / 28）。下限 12：中文 11px 笔画发糊 ── */\r
+  --cm-f-xs:12px;--cm-f-sm:13px;--cm-f-md:14px;--cm-f-lg:16px;--cm-f-xl:22px;--cm-f-2xl:28px;\r
+  /* ── 动效：一条曲线走到底，时长克制 ── */\r
+  --cm-ease:cubic-bezier(.2,.7,.3,1);\r
+  --cm-fast:.14s;--cm-slow:.24s;\r
+  /* ── 阴影：亮色是轻灰影，暗色靠分层暗影托起来（见分支） ── */\r
+  --cm-shadow-sm:0 1px 2px rgba(0,0,0,.06);\r
+  --cm-shadow-md:0 4px 14px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);\r
+  --cm-shadow-lg:0 12px 32px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.06);\r
+  --cm-ring:0 0 0 2px var(--dsw-focus-ring-color,var(--cm-accent));\r
+  /* 等宽字体栈只有一个出处，13 处引用全走这个令牌 */\r
+  --cm-mono:ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;}\r
+\r
+/* ── 暗色分支：只换这 9 个令牌，其余全部由上面派生 ──\r
+   DSH 用 body[data-ds-dark-theme] 表示暗色（client.js 的 MutationObserver 已经在盯它给终端用），\r
+   面板 CSS 注入在 document.head，所以这个后代选择器能命中面板根节点。 */\r
+body[data-ds-dark-theme] [data-cm-page]{\r
+  --cm-accent:var(--dsw-static-blue-400,#60a5fa);\r
+  --cm-on-accent:#08131F;\r
+  --cm-edge-light:rgba(255,255,255,.14);\r
+  --cm-canvas-glow:radial-gradient(1100px 520px at 88% -12%,color-mix(in srgb,var(--cm-accent) 7%,transparent),transparent 68%),radial-gradient(900px 480px at 6% 108%,color-mix(in srgb,var(--cm-ok) 5%,transparent),transparent 70%);\r
+  --cm-glow-accent:0 0 12px color-mix(in srgb,var(--cm-accent) 35%,transparent);\r
+  --cm-glow-ok:0 0 8px color-mix(in srgb,var(--cm-ok) 50%,transparent);\r
+  --cm-glow-warn:0 0 10px color-mix(in srgb,var(--cm-warn) 40%,transparent);\r
+  --cm-glow-top:inset 0 1px 0 rgba(255,255,255,.06);\r
+  --cm-inset-groove:inset 0 1px 3px rgba(0,0,0,.35);\r
+  --cm-shadow-sm:0 1px 2px rgba(0,0,0,.35);\r
+  --cm-shadow-md:0 6px 20px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.4);\r
+  --cm-shadow-lg:0 18px 48px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);\r
+}\r
+\r
+/* ── 顶栏 ── */\r
+[data-cm-top]{display:flex;align-items:center;gap:var(--cm-s3);padding:var(--cm-s4) var(--cm-s6);\r
+  border-bottom:1px solid var(--cm-line-soft);flex:none;position:relative;z-index:2;\r
+  background:var(--cm-glass);backdrop-filter:var(--cm-blur);-webkit-backdrop-filter:var(--cm-blur);}\r
+/* 顶栏底缘一道渐隐高光，把标题区和内容区切开，而不是靠一条实线 */\r
+[data-cm-top]::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;\r
+  background:var(--cm-toplight);pointer-events:none;}\r
+[data-cm-title]{font-size:var(--cm-f-lg);font-weight:650;letter-spacing:-.01em;line-height:1.3;}\r
+[data-cm-sub]{font-size:var(--cm-f-xs);color:var(--cm-text-dim);letter-spacing:.01em;}\r
+[data-cm-grow]{flex:1;min-width:0;}\r
+\r
+/* ── 按钮：软底 + 细描边 + focus ring，按下有 0.5px 位移 ── */\r
+[data-cm-btn]{display:inline-flex;align-items:center;justify-content:center;gap:var(--cm-s2);\r
+  border:1px solid var(--cm-line-strong);background:var(--cm-base);color:inherit;\r
+  border-radius:var(--cm-r-sm);padding:5px 11px;font-size:var(--cm-f-sm);line-height:1.4;\r
+  cursor:pointer;font-family:inherit;white-space:nowrap;\r
+  transition:background-color var(--cm-fast) var(--cm-ease),border-color var(--cm-fast) var(--cm-ease),\r
+    color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease),\r
+    transform var(--cm-fast) var(--cm-ease);}\r
+[data-cm-btn]:hover{background:var(--cm-hover);}\r
+[data-cm-btn]:active{transform:translateY(.5px);background:var(--cm-active);}\r
+[data-cm-btn]:focus-visible{outline:none;border-color:var(--cm-accent);box-shadow:var(--cm-ring);}\r
+/* 主按钮：电光青渐变 + 发光。整个界面只有它和选中态发光，亮度才有意义。\r
+   亮暗各自成立：亮色 glow 是 1px 细描边、暗色是真光晕，令牌层已分好。 */\r
+[data-cm-btn][data-primary]{background:linear-gradient(180deg,var(--cm-accent-hover),var(--cm-accent));\r
+  border-color:transparent;color:var(--cm-on-accent);font-weight:600;\r
+  box-shadow:var(--cm-glow-accent),var(--cm-glow-top);}\r
+[data-cm-btn][data-primary]:hover{background:linear-gradient(180deg,var(--cm-accent),var(--cm-accent-hover));\r
+  box-shadow:var(--cm-glow-accent),var(--cm-shadow-md);}\r
+[data-cm-btn][data-danger]{border-color:var(--cm-danger-line);color:var(--cm-danger);background:transparent;}\r
+[data-cm-btn][data-danger]:hover{background:var(--cm-danger-soft);border-color:var(--cm-danger);}\r
+[data-cm-btn][disabled]{opacity:.42;cursor:not-allowed;box-shadow:none;transform:none;}\r
+/* 键盘焦点兜底：tab / segitem / rangeitem / 可点击行没有各自的 ring，这条统一给 */\r
+[data-cm-page] button:focus-visible,[data-cm-page] a:focus-visible,\r
+[data-cm-page] [tabindex]:focus-visible{outline:none;box-shadow:var(--cm-ring);}\r
+\r
+/* ── 两栏骨架 ── */\r
+[data-cm-body]{display:flex;flex:1;min-height:0;}\r
+[data-cm-stack]{display:flex;flex-direction:column;flex:1;min-height:0;}\r
+/* 子 tab 条横跨整页，下面再接正文（容器页是左列表+右详情，其余是单页）。 */\r
+[data-cm-subbar]{flex:none;min-width:0;}\r
+[data-cm-subbar]:empty{display:none;}\r
+[data-cm-subbar] [data-cm-tabs]{margin-bottom:0;}\r
+[data-cm-list]{width:300px;flex:none;border-right:1px solid var(--cm-line-soft);\r
+  background:var(--cm-layer-2);display:flex;flex-direction:column;min-height:0;}\r
+[data-cm-search]{padding:var(--cm-s3) var(--cm-s3);border-bottom:1px solid var(--cm-line-soft);flex:none;}\r
+/* 放大镜是装饰，不抢焦点：绝对定位压在输入框左侧，input 自己加左内边距让位 */\r
+[data-cm-searchwrap]{position:relative;display:flex;align-items:center;}\r
+[data-cm-sicon]{position:absolute;left:9px;top:50%;transform:translateY(-50%);\r
+  display:flex;color:var(--cm-text-dim);pointer-events:none;}\r
+[data-cm-search] input{width:100%;box-sizing:border-box;background:var(--cm-base);\r
+  border:1px solid var(--cm-line-strong);border-radius:var(--cm-r-sm);color:inherit;\r
+  padding:7px 10px 7px 30px;font-size:var(--cm-f-sm);font-family:inherit;outline:none;\r
+  transition:border-color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease),\r
+    background-color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-search] input::placeholder{color:var(--cm-text-dim);}\r
+[data-cm-search] input:focus{border-color:var(--cm-accent);box-shadow:var(--cm-ring),var(--cm-glow-accent);\r
+  background:var(--cm-layer-2);}\r
+[data-cm-scroll]{overflow:auto;min-height:0;flex:1;padding:var(--cm-s2) var(--cm-s3) var(--cm-s6);}\r
+\r
+/* ── 滚动条：细、半透明、hover 才显形 ── */\r
+[data-cm-scroll],[data-cm-dbody],[data-cm-logbox],[data-cm-pre],[data-cm-pending],\r
+[data-cm-editor],[data-cm-term] .xterm-viewport{scrollbar-width:thin;\r
+  scrollbar-color:var(--cm-line-strong) transparent;}\r
+[data-cm-scroll]::-webkit-scrollbar,[data-cm-dbody]::-webkit-scrollbar,\r
+[data-cm-logbox]::-webkit-scrollbar,[data-cm-pre]::-webkit-scrollbar,\r
+[data-cm-pending]::-webkit-scrollbar,[data-cm-editor]::-webkit-scrollbar,\r
+[data-cm-term] .xterm-viewport::-webkit-scrollbar{width:9px;height:9px;}\r
+[data-cm-scroll]::-webkit-scrollbar-track,[data-cm-dbody]::-webkit-scrollbar-track,\r
+[data-cm-logbox]::-webkit-scrollbar-track,[data-cm-pre]::-webkit-scrollbar-track,\r
+[data-cm-pending]::-webkit-scrollbar-track,[data-cm-editor]::-webkit-scrollbar-track,\r
+[data-cm-term] .xterm-viewport::-webkit-scrollbar-track{background:transparent;}\r
+[data-cm-scroll]::-webkit-scrollbar-thumb,[data-cm-dbody]::-webkit-scrollbar-thumb,\r
+[data-cm-logbox]::-webkit-scrollbar-thumb,[data-cm-pre]::-webkit-scrollbar-thumb,\r
+[data-cm-pending]::-webkit-scrollbar-thumb,[data-cm-editor]::-webkit-scrollbar-thumb,\r
+[data-cm-term] .xterm-viewport::-webkit-scrollbar-thumb{\r
+  background:var(--cm-line-strong);border-radius:var(--cm-r-full);\r
+  border:2px solid transparent;background-clip:content-box;}\r
+[data-cm-scroll]::-webkit-scrollbar-thumb:hover,[data-cm-dbody]::-webkit-scrollbar-thumb:hover,\r
+[data-cm-logbox]::-webkit-scrollbar-thumb:hover,[data-cm-pre]::-webkit-scrollbar-thumb:hover,\r
+[data-cm-term] .xterm-viewport::-webkit-scrollbar-thumb:hover{\r
+  background:var(--cm-text-dim);background-clip:content-box;}\r
+\r
+/* ── 分组标题 ── */\r
+[data-cm-group]{margin-top:var(--cm-s3);}\r
+[data-cm-ghead]{display:flex;align-items:center;gap:var(--cm-s2);padding:var(--cm-s1) var(--cm-s2);\r
+  font-size:var(--cm-f-xs);font-weight:650;color:var(--cm-text-dim);letter-spacing:.06em;}\r
+\r
+\r
+\r
+/* ── 分段控件：同一页里几组性质相近、量级不同的配置 ── */\r
+[data-cm-seg]{display:inline-flex;gap:2px;padding:2px;margin-bottom:var(--cm-s4);\r
+  background:var(--cm-base);border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-md);}\r
+[data-cm-segitem]{appearance:none;border:0;background:transparent;cursor:pointer;\r
+  font-family:inherit;font-size:var(--cm-f-sm);font-weight:500;color:var(--cm-text-dim);\r
+  padding:5px 12px;border-radius:var(--cm-r-sm);\r
+  transition:background-color var(--cm-fast) var(--cm-ease),color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-segitem]:hover{color:var(--cm-text-2);}\r
+[data-cm-segitem][data-active]{background:var(--cm-surface);color:var(--cm-text);\r
+  box-shadow:inset 0 0 0 1px var(--cm-line);}\r
+\r
+/* ── 概览页：状态头 / 数字块 / 折叠 / 危险区 ── */\r
+[data-cm-hero]{display:flex;flex-direction:column;gap:var(--cm-s2);}\r
+[data-cm-heroline]{display:flex;gap:var(--cm-s3);align-items:center;flex-wrap:wrap;}\r
+[data-cm-heroname]{font-size:var(--cm-f-lg);font-weight:600;color:var(--cm-text);letter-spacing:-.01em;}\r
+[data-cm-herosub]{font-size:var(--cm-f-md);color:var(--cm-text-2);font-variant-numeric:tabular-nums;}\r
+\r
+/* 状态词本身带色 —— 色只在「状态 / 可交互 / 危险」三个语义上出现。 */\r
+[data-cm-statelabel]{font-size:var(--cm-f-sm);font-weight:600;letter-spacing:.02em;}\r
+[data-cm-statelabel][data-tone="on"]{color:var(--cm-ok);}\r
+[data-cm-statelabel][data-tone="warn"]{color:var(--cm-warn-text);}\r
+[data-cm-statelabel][data-tone="off"]{color:var(--cm-text-dim);}\r
+[data-cm-statelabel][data-tone="bad"]{color:var(--cm-danger);}\r
+\r
+/* CPU / 内存 / 进程 三块并排：这是首屏最该被看见的数字。\r
+   2026-11-23 起它们不再自带一套样式，直接复用 Bento 的 [data-cm-tile]，\r
+   免得同一屏上出现两种材质、两种字号。 */\r
+[data-cm-numbers]{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));\r
+  gap:var(--cm-s3);margin:var(--cm-s3) 0;}\r
+/* 趋势符号：三次轮询的走向。代替 sparkline —— 4 秒采一个点画折线，\r
+   线条的抖动来自轮询间隔而不是负载，那是撒谎。 */\r
+[data-cm-trend]{font-size:var(--cm-f-md);font-weight:600;margin-left:var(--cm-s1);\r
+  vertical-align:2px;}\r
+[data-cm-trend][data-dir="up"]{color:var(--cm-warn-text);}\r
+[data-cm-trend][data-dir="down"]{color:var(--cm-ok);}\r
+[data-cm-trend][data-dir="flat"]{color:var(--cm-text-dim);}\r
+/* 退出码徽标：只在对得上退出码非 0 时出现，红色但不铺满。 */\r
+[data-cm-exitbad]{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;\r
+  border-radius:var(--cm-r-xs);font-size:var(--cm-f-xs);font-weight:600;\r
+  color:var(--cm-danger);background:var(--cm-danger-soft);border:1px solid var(--cm-danger-line);\r
+  font-variant-numeric:tabular-nums;}\r
+/* 端口胶囊：把 0.0.0.0:8080->80/tcp 拆成能一眼扫的几段，而不是一整行字符串。 */\r
+[data-cm-ports]{display:flex;flex-direction:column;gap:var(--cm-s2);margin-top:var(--cm-s3);}\r
+[data-cm-portrow]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;\r
+  padding:var(--cm-s2) var(--cm-s3);border:1px solid var(--cm-line-soft);\r
+  border-radius:var(--cm-r-sm);background:var(--cm-base);}\r
+[data-cm-portpill]{display:inline-flex;align-items:center;padding:1px 7px;\r
+  border-radius:var(--cm-r-xs);background:var(--cm-accent-soft);color:var(--cm-accent);\r
+  border:1px solid var(--cm-accent-line);\r
+  font-family:var(--cm-mono);font-size:var(--cm-f-xs);\r
+  font-variant-numeric:tabular-nums;}\r
+[data-cm-portpill][data-muted]{background:transparent;color:var(--cm-text-2);\r
+  border-color:var(--cm-line);}\r
+[data-cm-portarrow]{color:var(--cm-text-dim);font-size:var(--cm-f-xs);}\r
+\r
+/* 身份信息折叠：原生 details，零 JS。 */\r
+[data-cm-details]{border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-md);\r
+  padding:var(--cm-s3) var(--cm-s4);margin-bottom:var(--cm-s4);}\r
+[data-cm-details] summary{cursor:pointer;font-size:var(--cm-f-sm);font-weight:600;\r
+  color:var(--cm-text-dim);letter-spacing:.04em;list-style:none;}\r
+[data-cm-details] summary::-webkit-details-marker{display:none;}\r
+[data-cm-details] summary::before{content:"\\25B8 ";display:inline-block;\r
+  transition:transform var(--cm-fast) var(--cm-ease);}\r
+[data-cm-details][open] summary::before{content:"\\25BE ";}\r
+[data-cm-details] summary:hover{color:var(--cm-text-2);}\r
+[data-cm-details] [data-cm-kv]{margin-top:var(--cm-s3);}\r
+\r
+/* 危险操作视觉后退：一条警示边框把它们圈住，不靠大红色块抢注意力。 */\r
+[data-cm-dangerzone]{display:flex;gap:var(--cm-s2);align-items:center;flex-wrap:wrap;\r
+  margin-top:var(--cm-s3);padding-top:var(--cm-s3);\r
+  border-top:1px dashed var(--cm-danger-line);}\r
+\r
+/* ── 状态点：带一圈同色光晕，比纯色点更有辨识度 ── */\r
+[data-cm-dot]{width:8px;height:8px;border-radius:var(--cm-r-full);flex:none;\r
+  background:var(--cm-text-dim);color:var(--cm-text-dim);\r
+  box-shadow:0 0 0 3px color-mix(in srgb,currentColor 16%,transparent);\r
+  transition:background-color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease);}\r
+[data-cm-dot][data-on]{background:var(--cm-ok);color:var(--cm-ok);}\r
+[data-cm-dot][data-off]{background:var(--cm-text-dim);color:var(--cm-text-dim);}\r
+[data-cm-dot][data-warn]{background:var(--cm-warn);color:var(--cm-warn);}\r
+/* 异常退出以前和「已停止」长得一模一样（都是灰点），这两个人必须分得开。 */\r
+[data-cm-dot][data-bad]{background:var(--cm-danger);color:var(--cm-danger);}\r
+\r
+\r
+/* ── 列表行：一张微遥测卡（左指示条 + 双色 2px 进度） ── */\r
+[data-cm-row]{position:relative;display:flex;align-items:center;gap:var(--cm-s2);padding:9px 10px;\r
+  margin-bottom:var(--cm-s1);border-radius:var(--cm-r-sm);cursor:pointer;\r
+  border:var(--cm-hairline);background:var(--cm-surface);overflow:hidden;\r
+  transition:background-color var(--cm-fast) var(--cm-ease),border-color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-row]:hover{background:var(--cm-surface-hover);border-color:var(--cm-line-strong);}\r
+[data-cm-row][data-active]{border-color:var(--cm-accent-line);\r
+  background:linear-gradient(90deg,var(--cm-accent-soft),transparent 68%),var(--cm-surface);}\r
+/* 选中态：左侧 2px 电光青竖条，比整行变色更安静也更准 */\r
+[data-cm-row][data-active]::before{content:'';position:absolute;left:0;top:9px;bottom:9px;width:2px;\r
+  border-radius:0 2px 2px 0;background:var(--cm-accent);box-shadow:var(--cm-glow-accent);}\r
+/* 双色微进度：CPU 青、内存绿；内存那条只在有上限时才渲染 */\r
+[data-cm-bars]{display:flex;gap:4px;margin-top:6px;height:2px;}\r
+/* 轨道用 line-strong：空轨也要能看出「这是一根条」，而不是一道卡片分隔线 */\r
+[data-cm-bars]>i{display:block;flex:1;height:2px;border-radius:2px;\r
+  background:var(--cm-line-strong);overflow:hidden;}\r
+/* min-width 是关键：CPU 0.77% 在 98px 轨道上只有 0.75px，纯按比例画等于没有。\r
+   给一个 3px 下限，「有一点负载」和「真的 0」才能靠眼睛分开，比例仍由 width 决定。 */\r
+[data-cm-bars]>i>b{display:block;height:100%;border-radius:2px;min-width:3px;}\r
+[data-cm-bars]>i[data-kind='cpu']>b{background:var(--cm-accent);}\r
+[data-cm-bars]>i[data-kind='mem']>b{background:var(--cm-ok);}\r
+[data-cm-rmain]{flex:1;min-width:0;}\r
+[data-cm-rname]{font-size:var(--cm-f-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.45;}\r
+[data-cm-rmeta]{font-size:var(--cm-f-xs);color:var(--cm-text-dim);overflow:hidden;\r
+  text-overflow:ellipsis;white-space:nowrap;line-height:1.45;}\r
+[data-cm-live]{font-family:var(--cm-mono);font-size:var(--cm-f-xs);\r
+  color:var(--cm-text-2);font-variant-numeric:tabular-nums;}\r
+\r
+/* ── 重建差量表：点之前得看清改了哪几项、原来是什么 ── */\r
+[data-cm-diff]{margin-top:var(--cm-s4);padding-top:var(--cm-s3);\r
+  border-top:1px dashed var(--cm-warn-line);display:flex;flex-direction:column;\r
+  gap:var(--cm-s2);}\r
+[data-cm-diff] [data-cm-portrow]{background:transparent;border-color:var(--cm-line);}\r
+/* ── 占用条 ── */\r
+/* 数据类元素只给「位移」一点过渡（0.22s，远小于 4 秒轮询，不会蠕动）；\r
+   数字本身一律不加 transition —— 轮询重绘时数字滑动比瞬变更难读。 */\r
+[data-cm-meter]{position:relative;height:3px;border-radius:var(--cm-r-full);\r
+  background:var(--cm-line);margin-top:var(--cm-s1);}\r
+[data-cm-meter][data-tall]{height:6px;}\r
+[data-cm-meter] i{display:block;height:100%;background:var(--cm-ok);border-radius:inherit;\r
+  transition:width .22s var(--cm-ease),background-color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-meter][data-warn] i{background:var(--cm-warn);}\r
+[data-cm-meter][data-bad] i{background:var(--cm-danger);}\r
+/* 第二阈值刻度：只在真有第二个上限（如 memory-reservation < memory）时才画。 */\r
+[data-cm-meter] u{position:absolute;top:-2px;bottom:-2px;width:0;\r
+  border-left:1px solid var(--cm-text-dim);pointer-events:none;}\r
+[data-cm-host]{display:grid;grid-template-columns:1fr 1fr;gap:var(--cm-s4);margin-top:var(--cm-s2);}\r
+[data-cm-formrow]{display:flex;gap:var(--cm-s2);align-items:center;margin:var(--cm-s3) 0;flex-wrap:wrap;}\r
+[data-cm-check]{accent-color:var(--cm-accent);margin:0 2px 0 0;flex:none;width:13px;height:13px;cursor:pointer;}\r
+[data-cm-bulk]{display:flex;gap:var(--cm-s2);align-items:center;padding:var(--cm-s2) var(--cm-s4);\r
+  border-bottom:1px solid var(--cm-line);background:var(--cm-surface-hover);flex:none;font-size:var(--cm-f-xs);}\r
+[data-cm-bulk] [data-cm-btn]{padding:2px 8px;font-size:var(--cm-f-xs);}\r
+[data-cm-formrow] [data-cm-input]{flex:1;min-width:160px;}\r
+[data-cm-nodehint]{font-size:var(--cm-f-xs);color:var(--cm-warn-text);padding:2px var(--cm-s2) var(--cm-s2);\r
+  line-height:1.5;word-break:break-all;}\r
+\r
+/* ── 详情区 ── */\r
+/* min-height:0 不能少：flex 子项的 min-height 默认 auto，意思是「不许比内容矮」，\r
+   于是 data-cm-detail 会被内容撑高，里面 data-cm-dbody 的 overflow:auto 就拿不到可滚的高度，\r
+   整页被顶出屏幕、被宿主裁掉 —— 看着就是「没有滚轮」。 */\r
+[data-cm-detail]{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;}\r
+[data-cm-tabs]{display:flex;gap:var(--cm-s1);padding:var(--cm-s3) var(--cm-s5) 0;\r
+  border-bottom:1px solid var(--cm-line-soft);flex:none;}\r
+/* 二级 tab：不堆边框，只留一条发光下划线 —— 描边越少，界面越整齐 */\r
+[data-cm-tab]{position:relative;padding:8px 14px;font-size:var(--cm-f-sm);border-radius:0;cursor:pointer;\r
+  border:0;background:transparent;color:var(--cm-text-dim);\r
+  font-family:inherit;line-height:1.4;\r
+  transition:color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-tab]:hover{color:var(--cm-text);}\r
+[data-cm-tab][data-on]{color:var(--cm-text);}\r
+[data-cm-tab][data-on]::after{content:'';position:absolute;left:10px;right:10px;bottom:-1px;\r
+  height:2px;border-radius:2px;background:var(--cm-accent);box-shadow:var(--cm-glow-accent);}\r
+[data-cm-dbody]{overflow:auto;min-height:0;flex:1;padding:var(--cm-s4) var(--cm-s6) var(--cm-s7);}\r
+\r
+/* ── 卡片：深色微透玻璃 + 1px 切面高光（悬浮只换边色，不抬升、不缩放） ── */\r
+[data-cm-card]{position:relative;border:var(--cm-hairline);border-radius:var(--cm-r-lg);\r
+  background:var(--cm-surface);padding:var(--cm-s5);margin-bottom:var(--cm-s4);\r
+  backdrop-filter:var(--cm-blur);-webkit-backdrop-filter:var(--cm-blur);\r
+  box-shadow:var(--cm-shadow-md),var(--cm-glow-top);\r
+  transition:border-color var(--cm-slow) var(--cm-ease);}\r
+/* 顶缘中间亮、两头透明的细线：整块卡片的精致感就来自这一道 */\r
+[data-cm-card]::before{content:'';position:absolute;top:0;left:12%;right:12%;height:1px;\r
+  background:var(--cm-toplight);pointer-events:none;}\r
+[data-cm-card]:hover{border-color:var(--cm-line-strong);}\r
+[data-cm-kv]{display:grid;grid-template-columns:96px 1fr;gap:var(--cm-s2) var(--cm-s4);font-size:var(--cm-f-sm);}\r
+[data-cm-kv] b{font-weight:500;color:var(--cm-text-dim);}\r
+[data-cm-mono]{font-family:var(--cm-mono);font-size:var(--cm-f-sm);word-break:break-all;}\r
+[data-cm-pre]{background:var(--cm-base);border-radius:var(--cm-r-md);border:1px solid var(--cm-line-soft);\r
+  padding:var(--cm-s3) var(--cm-s4);overflow:auto;max-height:60vh;\r
+  font-family:var(--cm-mono);font-size:var(--cm-f-sm);white-space:pre-wrap;\r
+  word-break:break-word;margin:0;line-height:1.55;}\r
+[data-cm-actions]{display:flex;flex-wrap:wrap;row-gap:var(--cm-s2);gap:var(--cm-s2);margin-top:var(--cm-s4);}\r
+\r
+/* ── 表单控件：focus 用光晕而不是只换边框色 ── */\r
+[data-cm-input],[data-cm-select]{background:var(--cm-base);border:1px solid var(--cm-line-strong);\r
+  border-radius:var(--cm-r-sm);color:inherit;padding:5px 9px;font-size:var(--cm-f-sm);font-family:inherit;\r
+  outline:none;box-sizing:border-box;\r
+  transition:border-color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease);}\r
+[data-cm-input]:focus,[data-cm-select]:focus{border-color:var(--cm-accent);box-shadow:var(--cm-ring);}\r
+[data-cm-form]{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));\r
+  gap:var(--cm-s3) var(--cm-s4);align-items:end;max-width:1000px;}\r
+[data-cm-sec]{grid-column:1 / -1;margin:var(--cm-s5) 0 var(--cm-s1);font-size:var(--cm-f-xs);font-weight:650;\r
+  color:var(--cm-text-dim);letter-spacing:.04em;text-transform:uppercase;}\r
+[data-cm-field]{display:flex;flex-direction:column;gap:var(--cm-s1);min-width:0;}\r
+[data-cm-field] label{font-size:var(--cm-f-xs);color:var(--cm-text-dim);}\r
+[data-cm-checkline]{display:inline-flex;align-items:center;gap:var(--cm-s2);\r
+  font-size:var(--cm-f-xs);color:var(--cm-text-2);cursor:pointer;margin-top:var(--cm-s2);}\r
+\r
+/* ── 待确认区 ── */\r
+[data-cm-pending]{flex:none;border-top:1px solid var(--cm-line);background:var(--cm-layer-2);\r
+  max-height:34vh;overflow:auto;}\r
+[data-cm-phead]{display:flex;align-items:center;gap:var(--cm-s3);padding:var(--cm-s3) var(--cm-s6);\r
+  font-size:var(--cm-f-sm);font-weight:650;}\r
+[data-cm-prow]{display:flex;align-items:center;gap:var(--cm-s4);padding:var(--cm-s2) var(--cm-s6);\r
+  border-top:1px solid var(--cm-line-soft);\r
+  transition:background-color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-prow]:hover{background:var(--cm-hover);}\r
+[data-cm-psummary]{flex:1;min-width:0;font-size:var(--cm-f-sm);}\r
+[data-cm-pexpiry]{font-size:var(--cm-f-xs);color:var(--cm-text-dim);font-variant-numeric:tabular-nums;}\r
+\r
+/* 预演清单：确认之前把「会发生什么」摊开，危险项与保险项用不同色调区分 */\r
+[data-cm-plan]{margin-top:var(--cm-s2);display:flex;flex-direction:column;gap:2px;\r
+  font-size:var(--cm-f-xs);line-height:1.6;}\r
+[data-cm-planitem]{color:var(--cm-text-2);}\r
+[data-cm-planitem][data-tone='danger']{color:var(--cm-danger);}\r
+[data-cm-planitem][data-tone='warn']{color:var(--cm-warn-text);}\r
+[data-cm-planitem][data-tone='ok']{color:var(--cm-ok);}\r
+[data-cm-planblock]{margin-top:var(--cm-s1);padding:2px 8px;border-radius:var(--cm-r-xs);\r
+  color:var(--cm-warn-text);background:var(--cm-warn-soft);\r
+  box-shadow:inset 0 0 0 1px var(--cm-warn-line);}\r
+\r
+/* ── 任务抽屉：长操作在地板上排队，进度与尾部输出都在这里 ── */\r
+[data-cm-jobs]{flex:none;border-top:1px solid var(--cm-line);background:var(--cm-layer-2);\r
+  max-height:32vh;overflow:auto;}\r
+[data-cm-jhead]{display:flex;align-items:center;gap:var(--cm-s3);padding:var(--cm-s3) var(--cm-s6);\r
+  font-size:var(--cm-f-sm);font-weight:650;}\r
+[data-cm-jrow]{display:flex;align-items:center;gap:var(--cm-s3);padding:var(--cm-s2) var(--cm-s6);\r
+  border-top:1px solid var(--cm-line-soft);}\r
+[data-cm-jmain]{flex:1;min-width:0;font-size:var(--cm-f-sm);}\r
+[data-cm-jlabel]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}\r
+[data-cm-jmeta]{font-size:var(--cm-f-xs);color:var(--cm-text-dim);font-variant-numeric:tabular-nums;\r
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}\r
+[data-cm-jstate]{flex:none;font-size:var(--cm-f-xs);padding:1px 7px;border-radius:var(--cm-r-xs);\r
+  color:var(--cm-text-2);background:var(--cm-surface);box-shadow:inset 0 0 0 1px var(--cm-line);}\r
+[data-cm-jstate][data-tone='running']{color:var(--cm-accent);box-shadow:inset 0 0 0 1px var(--cm-accent-line);}\r
+[data-cm-jstate][data-tone='failed']{color:var(--cm-danger);box-shadow:inset 0 0 0 1px var(--cm-danger-line);}\r
+[data-cm-jstate][data-tone='done']{color:var(--cm-ok);box-shadow:inset 0 0 0 1px var(--cm-ok-line);}\r
+[data-cm-jtail]{margin:0 var(--cm-s6) var(--cm-s3);max-height:22vh;}\r
+\r
+/* ── 时间窗切换（1h / 6h / 24h）：只在负载卡上用 ── */\r
+[data-cm-range]{display:inline-flex;gap:2px;flex:none;}\r
+[data-cm-rangeitem]{border:0;background:none;padding:0 4px;font:inherit;font-size:var(--cm-f-xs);\r
+  color:var(--cm-text-dim);cursor:pointer;border-radius:var(--cm-r-xs);}\r
+[data-cm-rangeitem][data-on]{color:var(--cm-accent);background:var(--cm-accent-soft);\r
+  box-shadow:inset 0 0 0 1px var(--cm-accent-line);}\r
+\r
+/* ── 健康检查：状态徽章 + 最近几次输出 ── */\r
+[data-cm-health]{margin-left:var(--cm-s2);padding:1px 7px;border-radius:var(--cm-r-xs);\r
+  font-size:var(--cm-f-xs);font-weight:600;color:var(--cm-text-2);\r
+  background:var(--cm-surface);box-shadow:inset 0 0 0 1px var(--cm-line);}\r
+[data-cm-health][data-tone='healthy']{color:var(--cm-ok);background:var(--cm-ok-soft);\r
+  box-shadow:inset 0 0 0 1px var(--cm-ok-line);}\r
+[data-cm-health][data-tone='unhealthy']{color:var(--cm-danger);background:var(--cm-danger-soft);\r
+  box-shadow:inset 0 0 0 1px var(--cm-danger-line);}\r
+[data-cm-health][data-tone='starting']{color:var(--cm-warn-text);background:var(--cm-warn-soft);\r
+  box-shadow:inset 0 0 0 1px var(--cm-warn-line);}\r
+[data-cm-healthlog]{display:flex;flex-direction:column;gap:3px;font-size:var(--cm-f-xs);}\r
+[data-cm-healthrow]{display:flex;gap:var(--cm-s2);align-items:baseline;min-width:0;\r
+  color:var(--cm-text-2);}\r
+[data-cm-healthrow][data-tone='bad']{color:var(--cm-danger);}\r
+[data-cm-healthout]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;\r
+  font-family:var(--cm-mono);}\r
+\r
+/* ── 空态 / 提示条 ── */\r
+[data-cm-empty]{padding:var(--cm-s7) var(--cm-s5);text-align:center;color:var(--cm-text-dim);\r
+  font-size:var(--cm-f-sm);line-height:1.7;}\r
+[data-cm-toast]{position:sticky;bottom:var(--cm-s4);margin:0 var(--cm-s6) var(--cm-s4);\r
+  padding:var(--cm-s3) var(--cm-s4);border-radius:var(--cm-r-md);font-size:var(--cm-f-sm);line-height:1.5;\r
+  background:var(--cm-layer-2);border:1px solid var(--cm-line-strong);\r
+  box-shadow:var(--cm-shadow-lg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);}\r
+[data-cm-toast][data-bad]{border-color:var(--cm-danger-line);color:var(--cm-danger);}\r
+[data-cm-warn]{color:var(--cm-warn-text);}\r
+[data-cm-dim]{color:var(--cm-text-dim);}\r
+\r
+/* ── 胶囊标签 ── */\r
+[data-cm-chips]{display:flex;gap:var(--cm-s2);flex-wrap:wrap;}\r
+[data-cm-chip]{border:1px solid var(--cm-line-strong);border-radius:var(--cm-r-full);\r
+  padding:3px 11px;font-size:var(--cm-f-xs);cursor:pointer;background:transparent;color:var(--cm-text-2);\r
+  font-family:inherit;line-height:1.4;\r
+  transition:background-color var(--cm-fast) var(--cm-ease),border-color var(--cm-fast) var(--cm-ease),\r
+    color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-chip]:hover{background:var(--cm-hover);color:var(--cm-text);}\r
+[data-cm-chip]:focus-visible{outline:none;box-shadow:var(--cm-ring);}\r
+[data-cm-chip][data-on]{background:var(--cm-accent);border-color:transparent;color:var(--cm-on-accent);}\r
+\r
+/* ── 顶部导航：分段控件质感 ── */\r
+[data-cm-nav]{display:flex;gap:2px;align-items:center;padding:3px;\r
+  border-radius:var(--cm-r-md);background:var(--cm-layer-2);\r
+  border:1px solid var(--cm-line-soft);box-shadow:var(--cm-inset-groove);}\r
+[data-cm-nav] button{border:1px solid transparent;background:transparent;color:var(--cm-text-dim);\r
+  font-family:inherit;font-size:var(--cm-f-sm);border-radius:var(--cm-r-sm);padding:5px 12px;cursor:pointer;\r
+  line-height:1.4;\r
+  transition:background-color var(--cm-fast) var(--cm-ease),color var(--cm-fast) var(--cm-ease),\r
+    box-shadow var(--cm-fast) var(--cm-ease);}\r
+[data-cm-nav] button:hover{background:var(--cm-hover);color:var(--cm-text);}\r
+[data-cm-nav] button[data-on]{background:var(--cm-active);color:var(--cm-text);\r
+  border-color:var(--cm-accent-line);box-shadow:var(--cm-glow-top),var(--cm-glow-accent);}\r
+\r
+/* ── compose 项目卡片 ── */\r
+[data-cm-projgrid]{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--cm-s3);}\r
+[data-cm-projcard]{border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-md);\r
+  padding:var(--cm-s3) var(--cm-s4);cursor:pointer;background:var(--cm-surface);text-align:left;\r
+  color:inherit;font-family:inherit;width:100%;box-shadow:var(--cm-shadow-sm);\r
+  transition:background-color var(--cm-fast) var(--cm-ease),border-color var(--cm-fast) var(--cm-ease),\r
+    box-shadow var(--cm-fast) var(--cm-ease),transform var(--cm-fast) var(--cm-ease);}\r
+[data-cm-projcard]:hover{background:var(--cm-surface-hover);border-color:var(--cm-line-strong);\r
+  box-shadow:var(--cm-shadow-md);transform:translateY(-1px);}\r
+[data-cm-projcard][data-on]{border-color:var(--cm-accent-line);background:var(--cm-accent-soft);}\r
+\r
+/* ── 表格：独立边框 + 行 hover ── */\r
+[data-cm-table]{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--cm-f-sm);}\r
+[data-cm-table] th{text-align:left;font-weight:650;font-size:var(--cm-f-xs);color:var(--cm-text-dim);\r
+  padding:var(--cm-s2) var(--cm-s3);border-bottom:1px solid var(--cm-line-soft);\r
+  white-space:nowrap;letter-spacing:.02em;}\r
+[data-cm-table] td{padding:7px var(--cm-s3);border-bottom:1px solid var(--cm-line-soft);vertical-align:top;}\r
+[data-cm-table] tbody tr{transition:background-color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-table] tbody tr:hover{background:var(--cm-hover);}\r
+[data-cm-table] tbody tr:last-child td{border-bottom:0;}\r
+\r
+\r
+[data-cm-netrow]{padding:var(--cm-s3) 0;border-top:1px solid var(--cm-line-soft);}\r
+[data-cm-netrow]:first-of-type{border-top:0;}\r
+[data-cm-editor]{width:100%;box-sizing:border-box;min-height:320px;resize:vertical;outline:none;\r
+  background:var(--cm-base);color:inherit;border:1px solid var(--cm-line-strong);\r
+  border-radius:var(--cm-r-md);padding:var(--cm-s3);\r
+  font-family:var(--cm-mono);font-size:var(--cm-f-sm);line-height:1.6;\r
+  transition:border-color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease);}\r
+[data-cm-editor]:focus{border-color:var(--cm-accent);box-shadow:var(--cm-ring);}\r
+[data-cm-logbox]{font-family:var(--cm-mono);font-size:var(--cm-f-sm);\r
+  line-height:1.6;white-space:pre-wrap;word-break:break-all;max-height:360px;overflow:auto;\r
+  background:var(--cm-base);border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-md);\r
+  padding:var(--cm-s3);margin:0;}\r
+[data-cm-line]{display:flex;gap:var(--cm-s3);align-items:center;flex-wrap:wrap;}\r
+\r
+/* ── 状态标签：柔色底 + 同色描边 ── */\r
+/* 容器视图的返回入口：跟普通 tab 同形，但更暗一档，读起来像「往回」 */\r
+[data-cm-back]{margin-right:var(--cm-s3);color:var(--cm-text-dim);}\r
+[data-cm-back]:hover{color:var(--cm-accent);}\r
+[data-cm-tag]{font-size:var(--cm-f-xs);border-radius:var(--cm-r-full);padding:2px 8px;line-height:1.5;\r
+  border:1px solid var(--cm-line-strong);white-space:nowrap;\r
+  transition:border-color var(--cm-fast) var(--cm-ease),color var(--cm-fast) var(--cm-ease),\r
+    background-color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-tag][data-ok]{border-color:var(--cm-ok-line);color:var(--cm-ok);background:var(--cm-ok-soft);}\r
+[data-cm-tag][data-bad]{border-color:var(--cm-danger-line);color:var(--cm-danger);background:var(--cm-danger-soft);}\r
+[data-cm-tag][data-warn]{border-color:var(--cm-warn-line);color:var(--cm-warn-text);background:var(--cm-warn-soft);}\r
+[data-cm-hintbox]{font-size:var(--cm-f-sm);color:var(--cm-text-dim);margin-top:var(--cm-s2);line-height:1.6;}\r
+/* ── Podman secret：名字一行，值永不回显 ── */\r
+[data-cm-secrets]{display:flex;flex-direction:column;gap:var(--cm-s3);min-height:0;flex:1;}\r
+[data-cm-srow]{display:flex;align-items:flex-start;gap:var(--cm-s2);padding:6px 0;\r
+  border-top:1px solid var(--cm-line-soft);}\r
+[data-cm-srow]:first-child{border-top:0;}\r
+[data-cm-srow] [data-cm-btn]{flex:none;}\r
+\r
+/* ── Quadlet：一行一个 unit，状态点 + 文件 + 镜像 ── */\r
+[data-cm-quadlet]{display:flex;flex-direction:column;gap:var(--cm-s3);min-height:0;flex:1;}\r
+[data-cm-qrow]{display:flex;align-items:flex-start;gap:var(--cm-s2);padding:6px 0;\r
+  border-top:1px solid var(--cm-line-soft);}\r
+[data-cm-qrow]:first-child{border-top:0;}\r
+[data-cm-qname]{font-size:var(--cm-f-sm);line-height:1.45;\r
+  font-family:var(--cm-mono);word-break:break-all;}\r
+[data-cm-qmeta]{font-size:var(--cm-f-xs);line-height:1.5;margin-top:1px;word-break:break-word;}\r
+\r
+/* ── 能力体检：一条一条列，状态点用 Dot，修复命令可复制 ── */\r
+[data-cm-cap]{display:flex;flex-direction:column;gap:var(--cm-s3);min-height:0;flex:1;}\r
+[data-cm-chipwrap]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;}\r
+[data-cm-capsum]{margin-bottom:var(--cm-s2);}\r
+[data-cm-caplist]{display:flex;flex-direction:column;min-height:0;}\r
+[data-cm-caprow]{display:flex;align-items:flex-start;gap:var(--cm-s2);\r
+  padding:6px 0;border-top:1px solid var(--cm-line-soft);}\r
+[data-cm-caprow]:first-child{border-top:0;}\r
+[data-cm-capname]{font-size:var(--cm-f-sm);line-height:1.45;color:var(--cm-text);}\r
+[data-cm-capdetail]{font-size:var(--cm-f-xs);line-height:1.5;margin-top:1px;word-break:break-word;}\r
+[data-cm-caprow] [data-cm-btn]{flex:none;}\r
+\r
+/* ── 容器内网络排障：判读在上，原始输出折在下面 ── */\r
+[data-cm-diag]{display:flex;flex-direction:column;gap:var(--cm-s3);min-height:0;flex:1;}\r
+[data-cm-diaghost]{width:150px;flex:none;padding:4px 8px;font-size:var(--cm-f-sm);box-sizing:border-box;}\r
+[data-cm-diagport]{width:72px;flex:none;padding:4px 8px;font-size:var(--cm-f-sm);box-sizing:border-box;}\r
+[data-cm-dnotes]{display:flex;flex-direction:column;gap:var(--cm-s1);}\r
+[data-cm-dnote]{font-size:var(--cm-f-sm);line-height:1.5;padding:5px var(--cm-s2);\r
+  border-left:2px solid var(--cm-line-strong);color:var(--cm-text);}\r
+[data-cm-dnote][data-level='warn']{border-left-color:var(--cm-danger);color:var(--cm-danger);}\r
+[data-cm-dnote][data-level='ok']{border-left-color:var(--cm-accent);}\r
+[data-cm-dnote][data-level='unknown']{border-left-color:var(--cm-line-strong);color:var(--cm-text-dim);}\r
+[data-cm-dsecs]{display:flex;flex-direction:column;gap:var(--cm-s1);min-height:0;}\r
+[data-cm-dsec]{border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-sm);\r
+  background:var(--cm-layer-2);overflow:hidden;}\r
+[data-cm-dsec] summary{cursor:pointer;padding:5px var(--cm-s2);font-size:var(--cm-f-sm);\r
+  color:var(--cm-text);list-style:none;}\r
+[data-cm-dsec] summary::-webkit-details-marker{display:none;}\r
+[data-cm-dsec] summary::before{content:'▸';display:inline-block;width:12px;\r
+  color:var(--cm-text-dim);transition:transform var(--cm-fast) var(--cm-ease);}\r
+[data-cm-dsec][open] summary::before{transform:rotate(90deg);}\r
+[data-cm-dout]{margin:0;padding:var(--cm-s2);border-top:1px solid var(--cm-line-soft);\r
+  font-family:var(--cm-mono);font-size:var(--cm-f-xs);\r
+  line-height:1.55;white-space:pre-wrap;word-break:break-word;color:var(--cm-text);\r
+  max-height:280px;overflow:auto;}\r
+\r
+/* ── 容器内文件：左边目录树，右边编辑器（窄屏上下堆） ── */\r
+[data-cm-files]{display:flex;flex-direction:column;gap:var(--cm-s3);min-height:0;flex:1;}\r
+[data-cm-fhead]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;}\r
+[data-cm-crumbs]{display:flex;align-items:center;gap:2px;flex:1;min-width:0;flex-wrap:wrap;\r
+  font-family:var(--cm-mono);font-size:var(--cm-f-sm);}\r
+[data-cm-crumb]{border:0;background:none;color:var(--cm-text-dim);cursor:pointer;\r
+  padding:2px 5px;border-radius:var(--cm-r-xs);font:inherit;\r
+  transition:background-color var(--cm-fast) var(--cm-ease),color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-crumb]:hover{background:var(--cm-hover);color:var(--cm-text);}\r
+[data-cm-crumb]:focus-visible{outline:none;box-shadow:var(--cm-ring);}\r
+[data-cm-crumbsep]{color:var(--cm-text-dim);opacity:.6;}\r
+[data-cm-facts]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;justify-content:flex-end;}\r
+[data-cm-btn][data-cm-compact]{padding:3px 8px;font-size:var(--cm-f-xs);}\r
+[data-cm-input][data-cm-fnew]{width:132px;flex:none;padding:4px 8px;font-size:var(--cm-f-sm);box-sizing:border-box;}\r
+[data-cm-fgrid]{display:flex;gap:var(--cm-s4);min-height:0;flex:1;align-items:flex-start;}\r
+[data-cm-fcol]{flex:0 0 300px;min-width:0;display:flex;flex-direction:column;\r
+  border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-md);background:var(--cm-layer-2);\r
+  overflow:hidden;max-height:520px;}\r
+[data-cm-flist]{overflow:auto;min-height:0;}\r
+[data-cm-frow]{display:flex;align-items:center;gap:var(--cm-s2);padding:4px var(--cm-s2);\r
+  border-bottom:1px solid var(--cm-line-soft);\r
+  transition:background-color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-frow]:last-child{border-bottom:0;}\r
+[data-cm-frow]:hover{background:var(--cm-surface-hover);}\r
+[data-cm-frow][data-on]{background:var(--cm-accent-soft);}\r
+[data-cm-fopen]{display:flex;align-items:center;gap:var(--cm-s2);border:0;background:none;\r
+  color:inherit;font:inherit;cursor:pointer;flex:1;min-width:0;text-align:left;padding:0;}\r
+[data-cm-fopen]:focus-visible{outline:none;box-shadow:var(--cm-ring);border-radius:var(--cm-r-xs);}\r
+[data-cm-ficon]{flex:none;width:12px;color:var(--cm-text-dim);font-size:var(--cm-f-xs);}\r
+[data-cm-ficon][data-kind='dir']{color:var(--cm-accent);}\r
+[data-cm-fname]{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--cm-f-sm);}\r
+[data-cm-fsize]{flex:none;color:var(--cm-text-dim);font-size:var(--cm-f-xs);\r
+  font-variant-numeric:tabular-nums;}\r
+[data-cm-feditor]{flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--cm-s2);\r
+  border:1px solid var(--cm-line-soft);border-radius:var(--cm-r-md);background:var(--cm-layer-2);\r
+  padding:var(--cm-s3);min-height:0;}\r
+[data-cm-feh]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;}\r
+[data-cm-fename]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;\r
+  font-family:var(--cm-mono);font-size:var(--cm-f-sm);}\r
+[data-cm-ftext]{flex:1;min-height:240px;resize:vertical;width:100%;box-sizing:border-box;\r
+  background:var(--cm-base);border:1px solid var(--cm-line-strong);border-radius:var(--cm-r-sm);\r
+  color:inherit;font-family:var(--cm-mono);font-size:var(--cm-f-sm);\r
+  line-height:1.55;padding:var(--cm-s2);outline:none;\r
+  transition:border-color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease);}\r
+[data-cm-ftext]:focus{border-color:var(--cm-accent);box-shadow:var(--cm-ring);}\r
+@media (max-width:900px){\r
+  [data-cm-fgrid]{flex-direction:column;}\r
+  [data-cm-fcol]{flex:none;width:100%;max-height:340px;}\r
+}\r
+\r
+/* ── 终端 ── */\r
+[data-cm-term-wrap]{display:flex;flex-direction:column;min-height:0;gap:var(--cm-s2);}\r
+[data-cm-term-bar]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;}\r
+[data-cm-term-bar-group]{display:inline-flex;align-items:center;gap:1px;\r
+  border:1px solid var(--cm-line-strong);border-radius:var(--cm-r-sm);\r
+  background:var(--cm-surface);overflow:hidden;}\r
+[data-cm-term-bar-group]>button{border:0;background:transparent;color:var(--cm-text-dim);\r
+  font:inherit;font-size:var(--cm-f-sm);line-height:1;padding:5px 8px;cursor:pointer;\r
+  transition:background-color var(--cm-fast) var(--cm-ease),color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-term-bar-group]>button+button{border-left:1px solid var(--cm-line-soft);}\r
+[data-cm-term-bar-group]>button:hover:not([disabled]){background:var(--cm-hover);color:var(--cm-text);}\r
+[data-cm-term-bar-group]>button[disabled]{opacity:.4;cursor:not-allowed;}\r
+[data-cm-term-bar-group]>[data-cm-term-size]{min-width:34px;text-align:center;\r
+  font-variant-numeric:tabular-nums;color:var(--cm-text);cursor:default;font-size:var(--cm-f-sm);padding:5px 2px;}\r
+[data-cm-term]{position:relative;height:clamp(260px,60vh,560px);min-height:0;\r
+  border:1px solid var(--cm-line-strong);border-radius:var(--cm-r-md);\r
+  padding:6px 4px 6px 8px;background:var(--cm-base);overflow:hidden;\r
+  box-shadow:var(--cm-shadow-sm);\r
+  transition:border-color var(--cm-fast) var(--cm-ease),box-shadow var(--cm-fast) var(--cm-ease);}\r
+[data-cm-term]:focus-within{border-color:var(--cm-accent-line);\r
+  box-shadow:var(--cm-shadow-md),0 0 0 1px var(--cm-accent-line);}\r
+[data-cm-term] .xterm{height:100%;}\r
+[data-cm-term] .xterm-viewport{background:transparent!important;}\r
+[data-cm-term] .xterm-screen{cursor:text;}\r
+/* 连接中 / 断线时浮一层，不用滚回顶部找按钮 */\r
+[data-cm-term-overlay]{position:absolute;inset:0;z-index:10;display:flex;\r
+  flex-direction:column;align-items:center;justify-content:center;gap:var(--cm-s3);\r
+  padding:var(--cm-s4);text-align:center;\r
+  background:color-mix(in srgb,var(--cm-base) 86%,transparent);\r
+  backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);}\r
+[data-cm-term-overlay][data-bad]{background:color-mix(in srgb,var(--cm-danger-soft) 45%,var(--cm-base));}\r
+[data-cm-term-overlay] [data-cm-overlay-title]{font-size:var(--cm-f-md);font-weight:650;color:var(--cm-text);}\r
+[data-cm-term-overlay] [data-cm-overlay-msg]{font-size:var(--cm-f-sm);color:var(--cm-text-dim);\r
+  max-width:46ch;line-height:1.6;word-break:break-word;}\r
+/* 全屏：铺到视口上，Esc 退出 */\r
+[data-cm-term-wrap][data-cm-full]{position:fixed;inset:0;z-index:9000;\r
+  background:var(--cm-base);padding:var(--cm-s4);gap:var(--cm-s3);}\r
+[data-cm-term-wrap][data-cm-full] [data-cm-term]{flex:1;height:auto;}\r
+[data-cm-term-wrap][data-cm-full]::after{content:'Esc 退出全屏';position:absolute;\r
+  right:var(--cm-s5);bottom:var(--cm-s3);font-size:var(--cm-f-xs);color:var(--cm-text-dim);\r
+  pointer-events:none;}\r
+\r
+/* ── 活动日志 ── */\r
+[data-cm-audit]{display:flex;flex-direction:column;gap:1px;}\r
+[data-cm-audit-row]{display:grid;grid-template-columns:88px 54px minmax(80px,0.9fr) minmax(90px,1fr) minmax(140px,1.6fr) 70px;\r
+  gap:var(--cm-s3);padding:6px var(--cm-s3);border-radius:var(--cm-r-sm);font-size:var(--cm-f-sm);\r
+  align-items:center;min-width:0;transition:background-color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-audit-row]>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}\r
+[data-cm-audit-row]:hover{background:var(--cm-hover);}\r
+[data-cm-audit-row][data-head]{font-weight:650;color:var(--cm-text-dim);\r
+  border-bottom:1px solid var(--cm-line);border-radius:0;position:sticky;top:0;\r
+  background:var(--cm-base);z-index:1;}\r
+[data-cm-audit-row][data-bad]{color:var(--cm-danger);}\r
+[data-cm-audit-row][data-bad] span:last-child{font-weight:600;}\r
+[data-cm-audit-tag]{font-family:var(--cm-mono);font-size:var(--cm-f-xs);\r
+  padding:1px 6px;border:1px solid var(--cm-line);border-radius:var(--cm-r-sm);\r
+  color:var(--cm-text-dim);}\r
+[data-cm-audit-tag][data-panel]{border-color:var(--cm-ok-line);color:var(--cm-ok);background:var(--cm-ok-soft);}\r
+\r
+/* ── 端口胶囊：能点开的那种 ── */\r
+a[data-cm-portpill]{text-decoration:none;}\r
+a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);}\r
+[data-cm-portext]{margin-left:3px;font-size:var(--cm-f-xs);opacity:.85;}\r
+\r
+/* 退出码后面跟一个短标签（SIGKILL / SIGSEGV），完整解释留在 title 里 */\r
+[data-cm-exitshort]{font-style:normal;margin-left:5px;font-size:var(--cm-f-xs);\r
+  opacity:.85;letter-spacing:.02em;}\r
+\r
+/* ── 窄屏（≤600px）：只修会溢出、会被裁的地方，不动信息密度 ── */\r
+@media (max-width:600px){\r
+  /* tab 栏：不换行、可横滚，别把四个标签竖着堆起来 */\r
+  [data-cm-tabs]{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}\r
+  [data-cm-tabs]::-webkit-scrollbar{display:none;}\r
+  /* 容器行：允许折行，长镜像名不撑破 */\r
+  [data-cm-row]{flex-wrap:wrap;row-gap:3px;}\r
+  [data-cm-row]>*{min-width:0;}\r
+  /* 宿主信息两块并排 → 单列 */\r
+  [data-cm-host]{grid-template-columns:1fr;}\r
+  /* 活动日志六列挤不下：只留 时间/动作/说明 三列，其余藏掉，表头同规则对齐 */\r
+  [data-cm-audit-row]{grid-template-columns:64px 1fr auto;}\r
+  [data-cm-audit-row]>span:nth-child(2),\r
+  [data-cm-audit-row]>span:nth-child(4),\r
+  [data-cm-audit-row]>span:nth-child(6){display:none;}\r
+  /* 窄屏触控目标放大：可点元素统一过 24px 底线 */\r
+  [data-cm-btn]{min-height:32px;}\r
+  [data-cm-chip]{min-height:30px;}\r
+  [data-cm-tab]{min-height:36px;}\r
+}\r
+/* 中间断点（≤700px）：双栏 body 转单栏，列表占上半、详情占下半 ——\r
+   600-900px 区间的 detail 不再被 300px 左栏挤到只剩几百像素 */\r
+@media (max-width:700px){\r
+  [data-cm-body]{flex-direction:column;}\r
+  [data-cm-list]{width:100%;max-height:42%;border-right:0;\r
+    border-bottom:1px solid var(--cm-line-soft);}\r
+  [data-cm-dbody]{padding:var(--cm-s3) var(--cm-s4) var(--cm-s5);}\r
+}\r
+@container (max-width:700px){\r
+  [data-cm-body]{flex-direction:column;}\r
+  [data-cm-list]{width:100%;max-height:42%;border-right:0;\r
+    border-bottom:1px solid var(--cm-line-soft);}\r
+  [data-cm-top],[data-cm-nav]{flex-wrap:wrap;}\r
+}\r
+\r
+/* ═══ Obsidian Glass HUD：新增部件的材质与刻度 ═══ */\r
+\r
+/* 主按钮样式已并入基线段 data-primary（原来这里有一份后置覆盖，维护会漂移）。 */\r
+\r
+/* 刷新按钮的 4 秒脉冲环：和数据刷新同一个节拍，不是装饰动画 */\r
+[data-cm-pulsedot]{position:relative;width:6px;height:6px;flex:none;border-radius:var(--cm-r-full);\r
+  background:var(--cm-ok);box-shadow:var(--cm-glow-ok);}\r
+[data-cm-pulsedot]::after{content:'';position:absolute;inset:-2px;border-radius:inherit;\r
+  border:1px solid var(--cm-ok);opacity:0;animation:cm-pulse 4s var(--cm-ease) infinite;}\r
+@keyframes cm-pulse{\r
+  0%{opacity:.5;transform:scale(.72);}\r
+  45%{opacity:0;transform:scale(1.55);}\r
+  100%{opacity:0;transform:scale(1.55);}}\r
+\r
+/* 待确认计数：0 条时是灰字，有货才点亮成琥珀胶囊 —— 别用常亮的红点逼人习惯警报 */\r
+[data-cm-pendingbadge]{color:var(--cm-text-dim);}\r
+[data-cm-pendingbadge][data-on]{margin-left:6px;padding:0 7px;border-radius:var(--cm-r-xs);\r
+  color:var(--cm-warn);font-weight:600;background:var(--cm-warn-soft);\r
+  box-shadow:inset 0 0 0 1px var(--cm-warn-line);}\r
+\r
+/* 任务计数：跟待确认同一个规矩 —— 没活儿的时候是一句话，有活儿才点亮 */\r
+[data-cm-jobbadge]{color:var(--cm-text-dim);border:0;background:none;font:inherit;\r
+  padding:0;cursor:pointer;}\r
+[data-cm-jobbadge][data-on]{margin-left:6px;padding:0 7px;border-radius:var(--cm-r-xs);\r
+  color:var(--cm-accent);font-weight:600;background:var(--cm-accent-soft);\r
+  box-shadow:inset 0 0 0 1px var(--cm-accent-line);}\r
+\r
+/* ── Bento：宿主三格遥测（负载 / 内存 / 主盘） ── */\r
+[data-cm-bento]{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--cm-s3);\r
+  margin-top:var(--cm-s1);}\r
+[data-cm-tile]{position:relative;border:var(--cm-hairline);border-radius:var(--cm-r-sm);\r
+  background:var(--cm-layer-2);padding:var(--cm-s3);min-width:0;overflow:hidden;}\r
+[data-cm-tilehead]{display:flex;align-items:center;gap:6px;font-size:var(--cm-f-xs);\r
+  color:var(--cm-text-dim);letter-spacing:.04em;}\r
+[data-cm-tileicon]{display:flex;color:var(--cm-accent);opacity:.85;}\r
+[data-cm-big]{font-size:var(--cm-f-2xl);font-weight:600;line-height:1.15;margin-top:4px;\r
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em;}\r
+[data-cm-bigunit]{font-size:var(--cm-f-md);font-weight:500;color:var(--cm-text-2);margin-left:1px;}\r
+[data-cm-tilesub]{font-size:var(--cm-f-xs);color:var(--cm-text-2);margin-top:2px;\r
+  font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}\r
+[data-cm-hint]{font-size:var(--cm-f-xs);color:var(--cm-text-dim);}\r
+\r
+/* 负载折线：线细、面积淡，最后一点标一个实心圆（当前值） */\r
+[data-cm-spark]{display:block;width:100%;height:28px;margin-top:var(--cm-s2);}\r
+[data-cm-spark-area]{fill:var(--cm-accent-soft);stroke:none;}\r
+[data-cm-spark-line]{fill:none;stroke:var(--cm-accent);stroke-width:1.5;\r
+  stroke-linejoin:round;stroke-linecap:round;}\r
+[data-cm-spark-dot]{fill:var(--cm-accent);}\r
+\r
+/* ── 三格信息矩阵（面板 / 危险操作 / AI） ── */\r
+[data-cm-matrix]{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--cm-s3);}\r
+[data-cm-cell]{border:var(--cm-hairline);border-radius:var(--cm-r-sm);\r
+  background:var(--cm-layer-2);padding:var(--cm-s3);min-width:0;}\r
+[data-cm-cellhead]{display:flex;align-items:center;gap:6px;font-size:var(--cm-f-sm);\r
+  margin-bottom:var(--cm-s1);}\r
+[data-cm-cellhead] strong{font-weight:600;}\r
+[data-cm-cellbody]{font-size:var(--cm-f-xs);color:var(--cm-text-2);line-height:1.65;}\r
+\r
+/* ── 节点：两张子卡 + 等宽技术徽章 ── */\r
+[data-cm-nodes]{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--cm-s3);}\r
+[data-cm-nodecard]{border:var(--cm-hairline);border-radius:var(--cm-r-sm);\r
+  background:var(--cm-layer-2);padding:var(--cm-s3);min-width:0;}\r
+[data-cm-nodehead]{display:flex;align-items:center;gap:6px;font-size:var(--cm-f-sm);\r
+  margin-bottom:var(--cm-s1);}\r
+[data-cm-tech]{display:flex;flex-wrap:wrap;gap:4px;}\r
+[data-cm-tip]{font-family:var(--cm-mono);font-size:var(--cm-f-xs);\r
+  line-height:1.7;padding:0 6px;border-radius:var(--cm-r-xs);\r
+  border:1px solid var(--cm-line-soft);background:var(--cm-layer-2);\r
+  color:var(--cm-text-2);white-space:nowrap;}\r
+\r
+/* 配置页的分段控件：同一套凹槽 + 亮药丸语言 */\r
+[data-cm-seg]{display:inline-flex;gap:2px;padding:3px;margin-bottom:var(--cm-s4);\r
+  border-radius:var(--cm-r-md);background:var(--cm-layer-2);\r
+  border:1px solid var(--cm-line-soft);box-shadow:var(--cm-inset-groove);}\r
+[data-cm-segitem][data-active]{background:var(--cm-active);color:var(--cm-text);\r
+  box-shadow:var(--cm-glow-top);}\r
+\r
+/* 窄屏：三格与两格全部退成单列，别横向挤成一坨 */\r
+@media (max-width:600px){\r
+  [data-cm-bento],[data-cm-matrix],[data-cm-nodes]{grid-template-columns:1fr;}\r
+}\r
+/* ── 骨架：首屏读取时的占位，shimmer 全部用主题令牌调色 ── */\r
+[data-cm-skeleton]{display:flex;flex-direction:column;gap:var(--cm-s2);padding:var(--cm-s3);}\r
+[data-cm-skeleton]>div{height:46px;border-radius:var(--cm-r-sm);\r
+  background:linear-gradient(90deg,var(--cm-hover) 25%,var(--cm-surface-hover) 50%,var(--cm-hover) 75%);\r
+  background-size:200% 100%;animation:cm-shimmer 1.4s linear infinite;}\r
+[data-cm-skeleton]>div:nth-child(2){animation-delay:.12s;}\r
+[data-cm-skeleton]>div:nth-child(3){animation-delay:.24s;}\r
+@keyframes cm-shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}\r
+\r
+/* ── 遥测轻闪：数字变化时 DOM 重建（key=值），动画重放一次提示「更新了」 ── */\r
+[data-cm-big]{animation:cm-tick .6s var(--cm-ease);}\r
+@keyframes cm-tick{from{opacity:.35;}to{opacity:1;}}\r
+\r
+/* ── 系统监控页：沿用 Obsidian Glass 令牌与 Bento 材质 ── */\r
+[data-cm-mon]{display:flex;flex-direction:column;gap:var(--cm-s4);min-height:0;}\r
+[data-cm-mon-head]{margin-bottom:0;}\r
+[data-cm-mon] [data-cm-card]{margin-bottom:0;}\r
+[data-cm-mon-kpis]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--cm-s3);}\r
+[data-cm-mon-trends]{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--cm-s3);margin-top:var(--cm-s2);}\r
+[data-cm-mon-grid]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--cm-s4);align-items:start;}\r
+[data-cm-mon-link]{border:0;background:transparent;color:var(--cm-accent);cursor:pointer;\r
+  font-family:inherit;font-size:var(--cm-f-xs);font-weight:500;padding:1px 4px;border-radius:var(--cm-r-xs);\r
+  transition:background-color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-mon-link]:hover{background:var(--cm-accent-soft);}\r
+[data-cm-mon-swap]{margin-top:var(--cm-s2);padding-top:var(--cm-s2);border-top:1px solid var(--cm-line-soft);\r
+  font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;}\r
+[data-cm-mon-psistate][data-tone='on']{color:var(--cm-ok);}\r
+[data-cm-mon-psistate][data-tone='warn']{color:var(--cm-warn-text);}\r
+[data-cm-mon-psistate][data-tone='bad']{color:var(--cm-danger);}\r
+[data-cm-mon-psistate][data-tone='off']{color:var(--cm-text-dim);}\r
+[data-cm-mon-psilist]{display:flex;flex-direction:column;gap:3px;margin-top:var(--cm-s2);}\r
+[data-cm-mon-psirow]{display:flex;align-items:center;justify-content:space-between;gap:var(--cm-s2);\r
+  font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;}\r
+[data-cm-mon-psilabel]{color:var(--cm-text-dim);}\r
+[data-cm-mon-psival]{color:var(--cm-text-2);}\r
+[data-cm-mon-cores]{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:var(--cm-s2);margin-top:var(--cm-s2);}\r
+[data-cm-mon-core]{border:var(--cm-hairline);border-radius:var(--cm-r-sm);background:var(--cm-layer-2);\r
+  padding:var(--cm-s2);font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;}\r
+[data-cm-mon-list]{display:flex;flex-direction:column;gap:var(--cm-s2);margin-top:var(--cm-s2);}\r
+[data-cm-mon-diskrow]{padding:var(--cm-s2) 0;border-top:1px solid var(--cm-line-soft);}\r
+[data-cm-mon-diskrow]:first-child{border-top:0;padding-top:0;}\r
+[data-cm-mon-kblock]{display:flex;flex-direction:column;gap:4px;}\r
+[data-cm-mon-krow]{display:flex;align-items:center;gap:var(--cm-s2);padding:5px 0;\r
+  border-top:1px solid var(--cm-line-soft);font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;}\r
+[data-cm-mon-krow]:first-child{border-top:0;padding-top:0;}\r
+[data-cm-mon-errlist]{display:flex;flex-direction:column;margin-top:var(--cm-s2);padding:var(--cm-s2);\r
+  border:var(--cm-hairline);border-radius:var(--cm-r-sm);background:var(--cm-layer-2);}\r
+[data-cm-mon-alert]{font-size:var(--cm-f-xs);padding:0 6px;border-radius:var(--cm-r-xs);white-space:nowrap;font-weight:500;}\r
+[data-cm-mon-alert][data-tone='bad']{color:var(--cm-danger);background:var(--cm-danger-soft);border:1px solid var(--cm-danger-line);}\r
+[data-cm-mon-alert][data-tone='warn']{color:var(--cm-warn-text);background:var(--cm-warn-soft);border:1px solid var(--cm-warn-line);}\r
+[data-cm-mon-mount]{font-weight:600;color:var(--cm-text);word-break:break-all;}\r
+[data-cm-mon-role]{font-size:var(--cm-f-xs);padding:0 6px;border-radius:var(--cm-r-xs);\r
+  color:var(--cm-accent);background:var(--cm-accent-soft);border:1px solid var(--cm-accent-line);white-space:nowrap;}\r
+[data-cm-mon-meta]{font-size:var(--cm-f-xs);margin-top:2px;font-variant-numeric:tabular-nums;word-break:break-word;}\r
+[data-cm-mon-sub]{margin-top:var(--cm-s3);padding-top:var(--cm-s3);border-top:1px solid var(--cm-line-soft);}\r
+[data-cm-mon-iorow]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;padding:4px 0;\r
+  font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;}\r
+[data-cm-mon-hotrow]{width:100%;text-align:left;border:var(--cm-hairline);border-radius:var(--cm-r-sm);\r
+  background:var(--cm-layer-2);color:inherit;padding:var(--cm-s2) var(--cm-s3);cursor:pointer;font-family:inherit;\r
+  font-size:var(--cm-f-sm);transition:background-color var(--cm-fast) var(--cm-ease),border-color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-mon-hotrow]:hover{background:var(--cm-surface-hover);border-color:var(--cm-line-strong);}\r
+[data-cm-mon-hotmain]{display:flex;flex-direction:column;gap:4px;}\r
+[data-cm-mon-thermrow]{display:flex;align-items:center;gap:var(--cm-s2);padding:6px 0;\r
+  border-top:1px solid var(--cm-line-soft);font-size:var(--cm-f-sm);font-variant-numeric:tabular-nums;}\r
+[data-cm-mon-thermrow]:first-child{border-top:0;padding-top:0;}\r
+[data-cm-mon-temp]{font-weight:600;}\r
+[data-cm-mon-temp][data-tone='on']{color:var(--cm-ok);}\r
+[data-cm-mon-temp][data-tone='warn']{color:var(--cm-warn-text);}\r
+[data-cm-mon-temp][data-tone='bad']{color:var(--cm-danger);}\r
+@media (max-width:1100px){\r
+  [data-cm-mon-kpis]{grid-template-columns:repeat(2,minmax(0,1fr));}\r
+}\r
+@media (max-width:900px){\r
+  [data-cm-mon-grid]{grid-template-columns:1fr;}\r
+}\r
+@media (max-width:600px){\r
+  [data-cm-mon-kpis],[data-cm-mon-grid],[data-cm-mon-trends]{grid-template-columns:1fr;}\r
+}\r
+@container (max-width:700px){\r
+  [data-cm-mon-kpis],[data-cm-mon-grid]{grid-template-columns:1fr;}\r
+}\r
+\r
+/* ── nftables 防火墙只读视图 ── */\r
+[data-cm-fw]{display:flex;flex-direction:column;gap:var(--cm-s3);min-height:0;}\r
+[data-cm-fw] [data-cm-card]{margin-bottom:0;}\r
+[data-cm-fw-policies]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;margin-top:var(--cm-s2);}\r
+[data-cm-fw-policy]{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:var(--cm-r-xs);\r
+  border:var(--cm-hairline);background:var(--cm-layer-2);font-size:var(--cm-f-xs);color:var(--cm-text-2);white-space:nowrap;}\r
+[data-cm-fw-policy][data-tone='warn']{border-color:var(--cm-warn-line);background:var(--cm-warn-soft);color:var(--cm-warn-text);}\r
+[data-cm-fw-toolbar]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;margin-top:var(--cm-s3);}\r
+[data-cm-fw-search]{flex:1 1 220px;min-width:160px;}\r
+[data-cm-fw-hits]{display:flex;flex-direction:column;gap:6px;margin-top:var(--cm-s2);}\r
+[data-cm-fw-hitrow]{width:100%;text-align:left;cursor:pointer;font-family:inherit;color:inherit;\r
+  padding:6px var(--cm-s3);border:var(--cm-hairline);border-radius:var(--cm-r-sm);background:var(--cm-layer-2);\r
+  display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;\r
+  transition:background-color var(--cm-fast) var(--cm-ease),border-color var(--cm-fast) var(--cm-ease);}\r
+[data-cm-fw-hitrow]:hover{background:var(--cm-surface-hover);border-color:var(--cm-line-strong);}\r
+[data-cm-fw-tables]{display:flex;flex-direction:column;gap:var(--cm-s2);}\r
+[data-cm-fw-table]{margin-bottom:0;}\r
+[data-cm-fw-summary]{display:inline-flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;width:calc(100% - 18px);vertical-align:middle;}\r
+[data-cm-fw-owner]{font-size:var(--cm-f-xs);padding:0 6px;border-radius:var(--cm-r-xs);white-space:nowrap;\r
+  border:1px solid var(--cm-line-soft);background:var(--cm-layer-2);color:var(--cm-text-2);}\r
+[data-cm-fw-owner][data-owner='container']{color:var(--cm-accent);background:var(--cm-accent-soft);border-color:var(--cm-accent-line);}\r
+[data-cm-fw-owner][data-owner='other']{color:var(--cm-warn-text);background:var(--cm-warn-soft);border-color:var(--cm-warn-line);}\r
+[data-cm-fw-tbody]{display:flex;flex-direction:column;gap:var(--cm-s2);margin-top:var(--cm-s2);}\r
+[data-cm-fw-chain]{border:var(--cm-hairline);border-radius:var(--cm-r-sm);background:var(--cm-layer-2);padding:var(--cm-s2) var(--cm-s3);}\r
+[data-cm-fw-chead]{margin-bottom:var(--cm-s2);}\r
+[data-cm-fw-rules]{display:flex;flex-direction:column;gap:4px;}\r
+[data-cm-fw-rule]{display:flex;align-items:baseline;gap:var(--cm-s2);padding:4px 0;\r
+  border-top:1px solid var(--cm-line-soft);font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;}\r
+[data-cm-fw-rule]:first-child{border-top:0;padding-top:0;}\r
+[data-cm-fw-ruletext]{flex:1 1 auto;min-width:0;word-break:break-word;font-size:var(--cm-f-xs);color:var(--cm-text-2);line-height:1.5;}\r
+[data-cm-fw-counter]{flex:none;font-size:var(--cm-f-xs);color:var(--cm-text-dim);white-space:nowrap;}\r
+[data-cm-fw-verdict]{flex:none;font-family:var(--cm-mono);font-size:var(--cm-f-xs);padding:0 6px;border-radius:var(--cm-r-xs);\r
+  border:1px solid var(--cm-line-soft);background:var(--cm-layer-2);color:var(--cm-text-2);white-space:nowrap;}\r
+[data-cm-fw-verdict][data-tone='on']{color:var(--cm-ok);background:var(--cm-ok-soft);border-color:var(--cm-ok-line);}\r
+[data-cm-fw-verdict][data-tone='warn']{color:var(--cm-warn-text);background:var(--cm-warn-soft);border-color:var(--cm-warn-line);}\r
+[data-cm-fw-verdict][data-tone='bad']{color:var(--cm-danger);background:var(--cm-danger-soft);border-color:var(--cm-danger-line);}\r
+[data-cm-fw-verdict][data-tone='accent']{color:var(--cm-accent);background:var(--cm-accent-soft);border-color:var(--cm-accent-line);}\r
+[data-cm-fw-sets]{display:flex;flex-direction:column;gap:var(--cm-s1);}\r
+[data-cm-fw-setelems]{display:flex;flex-wrap:wrap;gap:4px;margin-top:var(--cm-s2);}\r
+@media (max-width:600px){\r
+  [data-cm-fw-rule]{flex-wrap:wrap;}\r
+}\r
+\r
+/* ── 尊重系统的降低动效偏好 ── */\r
+@media (prefers-reduced-motion:reduce){\r
+  [data-cm-page] *,[data-cm-page] *::before,[data-cm-page] *::after{\r
+    transition-duration:.01ms!important;animation-duration:.01ms!important;\r
+    animation-iteration-count:1!important;scroll-behavior:auto!important;}\r
+}\r
 `;
 
   // dsh-react:react
@@ -869,6 +981,66 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
     Podman: "Podman",
     LXC: "LXC",
     宿主网络: "Host network",
+    系统监控: "System monitor",
+    "完整监控 →": "Full monitor →",
+    实时刷新开: "Live refresh on",
+    已暂停刷新: "Live refresh paused",
+    立即采样: "Sample now",
+    采样中: "Sampling",
+    "采样中…": "Sampling…",
+    复制摘要: "Copy summary",
+    宿主监控摘要已复制: "Host monitor summary copied",
+    当前环境不支持剪贴板写入: "Clipboard write is not supported in this environment",
+    "复制失败，请稍后重试": "Copy failed, please try again",
+    "读不到宿主机监控数据：": "Failed to read host monitor metrics: ",
+    "刷新受阻，正在退避重试：": "Refresh blocked, backing off: ",
+    宿主机: "Host",
+    "systemd 服务": "systemd service",
+    "Podman 容器内": "Inside Podman container",
+    "Docker 容器内": "Inside Docker container",
+    容器内: "Inside container",
+    "内核压力 PSI": "Kernel pressure (PSI)",
+    运行时概况: "Runtime overview",
+    宿主趋势: "Host trends",
+    "1 分钟负载": "1-min load",
+    "内存占用（%）": "Memory usage (%)",
+    "CPU 占用（%）": "CPU usage (%)",
+    "存储挂载与磁盘 IO": "Storage mounts & disk I/O",
+    "没有可读的持久化挂载。": "No readable persistent mounts.",
+    "块设备实时 IO（/proc/diskstats）": "Block device live I/O (/proc/diskstats)",
+    容器资源热点: "Container resource hotspots",
+    内核容量与网络总览: "Kernel capacity & network summary",
+    "管理网卡 →": "Manage NICs →",
+    "防火墙 →": "Firewall →",
+    主网卡聚合吞吐: "Aggregate uplink throughput",
+    "各接口无错包/丢包；单口详情与配置请前往「宿主网络 → 网卡」。": "No interface errors or drops; see Host network → Interface for per-NIC details.",
+    "连接跟踪 conntrack": "Netfilter conntrack",
+    "系统文件句柄（file-nr）": "Open file handles (file-nr)",
+    "IPv4 路由转发（ip_forward）": "IPv4 forwarding (ip_forward)",
+    已开启: "Enabled",
+    硬件温度: "Hardware thermals",
+    主机与插件运行时信息: "Host & plugin runtime details",
+    型号: "Model",
+    内核版本: "Kernel version",
+    时区: "Timezone",
+    "CPU 型号": "CPU model",
+    指标来源: "Metric sources",
+    "V8 堆 / RSS": "V8 heap / RSS",
+    历史存储: "History store",
+    "按 CPU": "By CPU",
+    按内存: "By memory",
+    各核: "Per core",
+    收起各核: "Hide cores",
+    平稳: "Healthy",
+    轻微等待: "Mild stall",
+    资源争用: "Contention",
+    未开启: "Unavailable",
+    "当前环境未暴露硬件温度传感器（虚拟机或容器内常见）。": "No thermal sensors exposed in this environment (common in VMs or containers).",
+    "当前环境未暴露 /proc/pressure（内核未开启或权限受限）": "/proc/pressure is not exposed in this environment (disabled or restricted)",
+    "当前没有运行中的容器，或各节点实时占用尚未回传。": "No running containers yet, or live stats are still loading.",
+    "历史采样点不足（服务端每 30 秒落盘一次，稍等片刻即可出曲线）。": "Not enough history points yet (server records every 30s).",
+    "正在读取宿主机内核指标…": "Reading host kernel metrics…",
+    "正在建立差值基线…": "Calibrating baseline sample…",
     体检: "Health check",
     活动: "Activity",
     项目: "Projects",
@@ -1077,7 +1249,20 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
     复制: "Copy",
     复制修复命令: "Copy fix command",
     "复制失败，手动选一下": "Copy failed. Select it manually.",
-    复制规则全文: "Copy full rule",
+    "下载 .nft": "Download .nft",
+    已复制: "Copied",
+    "nftables 规则全文已复制": "nftables ruleset copied",
+    "复制失败，可点右侧「下载 .nft」保存": 'Copy failed; click "Download .nft" to save instead',
+    "规则全文超过 200 KB，下载或复制的 .nft 已被截断；如需完整导出请在宿主机执行 sudo nft list ruleset。": "Ruleset exceeds 200 KB so copied/downloaded .nft is truncated; run sudo nft list ruleset on the host for a complete export.",
+    "搜索端口、链名、规则或集合…": "Search port, chain, rule, or set…",
+    点一行定位规则链: "Click a row to locate its chain",
+    "当前没有加载任何 nftables 规则表。": "No nftables tables are currently loaded.",
+    "没有匹配当前筛选条件的规则。": "No firewall rules match the current filter.",
+    "无规则，走默认策略": "No rules; uses default policy",
+    空集合: "Empty set",
+    宿主: "Host",
+    托管: "Managed",
+    内存受压: "Mem pressure",
     复制这个值: "Copy value",
     "多网卡、macvlan、mtu 这些只能在这里改；切换时会把表单里的值带过去。": "Multiple NICs, macvlan, and MTU can only be changed here. Values are carried over when switching.",
     大小: "Size",
@@ -1629,6 +1814,8 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
     "系统 DNS（/etc/resolv.conf）": "System DNS (/etc/resolv.conf)",
     系统镜像缓存: "System image cache",
     累计: "Total",
+    "累计丢包 ": "Cumulative drops ",
+    "累计错误 ": "Cumulative errors ",
     "终端写入失败：": "Terminal write failed:",
     终端出错: "Terminal error",
     绑核: "CPU pinning",
@@ -1863,10 +2050,11 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
     "x-cm-request": "1",
     "x-cm-principal": "panel"
   });
-  async function jget(path) {
+  async function jget(path, options = {}) {
     const res = await fetch(API + path, {
       credentials: "same-origin",
-      headers: baseHeaders()
+      headers: baseHeaders(),
+      ...options && options.signal ? { signal: options.signal } : {}
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || body.ok === false) {
@@ -2217,10 +2405,32 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
     }
     return out;
   }
-  function copyText(text) {
+  async function copyText(text) {
+    const value = String(text ?? "");
+    if (!value) return false;
     try {
-      navigator.clipboard.writeText(String(text));
+      if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(value);
+        return true;
+      }
     } catch {
+    }
+    if (typeof document === "undefined" || !document.body) return false;
+    const box = document.createElement("textarea");
+    box.value = value;
+    box.setAttribute("readonly", "");
+    box.style.position = "fixed";
+    box.style.opacity = "0";
+    box.style.pointerEvents = "none";
+    document.body.appendChild(box);
+    try {
+      box.focus();
+      box.select();
+      return Boolean(document.execCommand && document.execCommand("copy"));
+    } catch {
+      return false;
+    } finally {
+      box.remove();
     }
   }
   function parsePortLines(text) {
@@ -2433,7 +2643,19 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
       ["path", { d: "M22 12H2" }],
       ["path", { d: "M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" }],
       ["path", { d: "M6 16h.01M10 16h.01" }]
-    ]
+    ],
+    gauge: [
+      ["path", { d: "m12 14 4-4" }],
+      ["path", { d: "M3.34 19a10 10 0 1 1 17.32 0" }]
+    ],
+    network: [
+      ["rect", { x: 16, y: 16, width: 6, height: 6, rx: 1 }],
+      ["rect", { x: 2, y: 16, width: 6, height: 6, rx: 1 }],
+      ["rect", { x: 9, y: 2, width: 6, height: 6, rx: 1 }],
+      ["path", { d: "M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" }],
+      ["path", { d: "M12 12V8" }]
+    ],
+    thermometer: [["path", { d: "M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z" }]]
   };
   function Glyph({ name, size }) {
     const parts = GLYPHS[name] || [];
@@ -2737,6 +2959,7 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
   var VIEWS = [
     ["podman", "Podman"],
     ["lxc", "LXC"],
+    ["monitor", "系统监控"],
     ["host", "宿主网络"],
     ["capability", "体检"],
     ["activity", "活动"]
@@ -3325,23 +3548,123 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
       )
     );
   }
-  function FirewallPane() {
-    const [state, setState] = react_default.useState({ loading: true, data: null, error: null });
-    const load = react_default.useCallback(async () => {
-      setState({ loading: true, data: null, error: null });
-      try {
-        const value = await jget("/net/firewall");
-        setState({ loading: false, data: value, error: null });
-      } catch (e) {
-        setState({ loading: false, data: null, error: e && e.message ? e.message : String(e) });
+  var NFT_OWNER_LABELS = {
+    host: "宿主",
+    podman: "Podman",
+    lxc: "LXC",
+    docker: "Docker",
+    tailscale: "Tailscale"
+  };
+  var NFT_HOOK_LABELS = {
+    input: "入站",
+    forward: "转发",
+    output: "出站",
+    prerouting: "路由前",
+    postrouting: "路由后"
+  };
+  function nftOwnerCategory(table) {
+    if (!table) return "host";
+    if (table.owner === "podman" || table.owner === "lxc" || table.owner === "docker") return "container";
+    if (table.owner === "tailscale" || table.managedBy) return "other";
+    return "host";
+  }
+  function nftCategoryRank(table) {
+    const cat = nftOwnerCategory(table);
+    if (cat === "host") return 0;
+    if (cat === "container") return 1;
+    return 2;
+  }
+  function compactManagedBy(raw) {
+    const cleaned = String(raw || "").replace(/,\s*do not touch!?$/i, "").trim();
+    return cleaned || String(raw || "").trim();
+  }
+  function nftVerdictTone(verdict) {
+    if (verdict === "drop" || verdict === "reject") return "bad";
+    if (verdict === "dnat" || verdict === "snat" || verdict === "masquerade" || verdict === "redirect" || verdict === "tproxy") return "warn";
+    if (verdict === "jump" || verdict === "goto" || verdict === "vmap") return "accent";
+    if (verdict === "accept") return "on";
+    return "off";
+  }
+  function nftTableKey(table) {
+    return String(table.family || "") + "/" + String(table.name || "");
+  }
+  function filterNftTables(tables, category, query) {
+    const needle = String(query || "").trim().toLowerCase();
+    const out = [];
+    for (const table of Array.isArray(tables) ? tables : []) {
+      if (category !== "all" && nftOwnerCategory(table) !== category) continue;
+      const chains = Array.isArray(table.chains) ? table.chains : [];
+      const sets = Array.isArray(table.sets) ? table.sets : [];
+      const flowtables = Array.isArray(table.flowtables) ? table.flowtables : [];
+      if (!needle) {
+        out.push({ ...table, chains, sets, flowtables, matchCount: 0 });
+        continue;
       }
-    }, []);
-    react_default.useEffect(() => {
-      load();
-    }, [load]);
-    if (state.loading) return h("div", { "data-cm-card": "" }, h("div", { "data-cm-dim": "" }, "读 nft 规则中…"));
-    if (state.error) return h("div", { "data-cm-card": "" }, h("div", { "data-cm-warn": "" }, state.error));
-    const data = state.data;
+      const tableMetaHit = (table.family + " " + table.name + " " + (table.managedBy || "") + " " + (NFT_OWNER_LABELS[table.owner] || "")).toLowerCase().includes(needle);
+      if (tableMetaHit) {
+        const visibleRuleCount = chains.reduce((sum, chain) => sum + (Array.isArray(chain.rules) ? chain.rules.length : 0), 0);
+        out.push({ ...table, chains, sets, flowtables, matchCount: visibleRuleCount });
+        continue;
+      }
+      const matchedChains = [];
+      let matchCount = 0;
+      for (const chain of chains) {
+        const chainHeader = (chain.name + " " + (chain.hook || "") + " " + (chain.type || "") + " " + (chain.priority || "") + " " + (chain.policy || "")).toLowerCase();
+        const rules = Array.isArray(chain.rules) ? chain.rules : [];
+        if (chainHeader.includes(needle)) {
+          matchedChains.push(chain);
+          matchCount += Math.max(1, rules.length);
+          continue;
+        }
+        const matchedRules = rules.filter((rule) => ((rule.text || "") + " " + (rule.verdict || "") + " " + (rule.jumpTarget || "") + " " + (rule.comment || "")).toLowerCase().includes(needle));
+        if (matchedRules.length > 0) {
+          matchedChains.push({ ...chain, rules: matchedRules });
+          matchCount += matchedRules.length;
+        }
+      }
+      const matchedSets = sets.filter(
+        (item) => (item.name + " " + (item.type || "") + " " + (item.elements || []).join(" ")).toLowerCase().includes(needle)
+      );
+      const matchedFlowtables = flowtables.filter(
+        (item) => (item.name + " " + (item.hook || "") + " " + (item.devices || []).join(" ")).toLowerCase().includes(needle)
+      );
+      matchCount += matchedSets.length + matchedFlowtables.length;
+      if (matchedChains.length > 0 || matchedSets.length > 0 || matchedFlowtables.length > 0) {
+        out.push({ ...table, chains: matchedChains, sets: matchedSets, flowtables: matchedFlowtables, matchCount });
+      }
+    }
+    return out.sort((left, right) => {
+      const rankDiff = nftCategoryRank(left) - nftCategoryRank(right);
+      if (rankDiff !== 0) return rankDiff;
+      const ruleDiff = (right.ruleCount || 0) - (left.ruleCount || 0);
+      return ruleDiff !== 0 ? ruleDiff : nftTableKey(left).localeCompare(nftTableKey(right));
+    });
+  }
+  function FirewallView(props) {
+    const {
+      data,
+      loading,
+      error,
+      category: rawCategory,
+      query: rawQuery,
+      copied,
+      onChangeCategory,
+      onChangeQuery,
+      onRefresh,
+      onCopyRaw,
+      onDownloadRaw
+    } = props || {};
+    const category = rawCategory || "all";
+    const query = rawQuery || "";
+    if (loading && !data) return h("div", { "data-cm-card": "" }, h("div", { "data-cm-dim": "" }, "读 nft 规则中…"));
+    if (error) {
+      return h(
+        "div",
+        { "data-cm-card": "" },
+        h("div", { "data-cm-warn": "" }, error),
+        onRefresh ? h("button", { "data-cm-btn": "", style: { marginTop: "var(--cm-s2)" }, onClick: onRefresh }, "重试") : null
+      );
+    }
     if (!data || !data.ok) {
       return h(
         "div",
@@ -3349,38 +3672,332 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
         h("div", { "data-cm-warn": "" }, data && data.reason || "读不到防火墙。"),
         h(
           "div",
-          { "data-cm-dim": "", style: { marginTop: "8px", fontSize: "var(--cm-f-xs)" } },
+          { "data-cm-dim": "", style: { marginTop: "var(--cm-s2)", fontSize: "var(--cm-f-xs)" } },
           "nft 需要 root。本机 sudo -n 可用时才能读；读不到不代表没有规则。"
-        )
+        ),
+        onRefresh ? h("button", { "data-cm-btn": "", style: { marginTop: "var(--cm-s2)" }, onClick: onRefresh }, "重试") : null
       );
     }
+    const ruleset = data.ruleset || null;
+    const tables = ruleset && Array.isArray(ruleset.tables) ? ruleset.tables : Array.isArray(data.tables) ? data.tables.map((item) => ({
+      family: item.family,
+      name: item.name,
+      owner: "host",
+      managedBy: item.managedBy || "",
+      chains: [],
+      sets: [],
+      flowtables: [],
+      ruleCount: 0,
+      chainCountFallback: Number(item.chains) || 0
+    })) : [];
+    const summary = ruleset && ruleset.summary || {
+      tableCount: tables.length,
+      chainCount: tables.reduce((sum, item) => sum + (item.chains.length || item.chainCountFallback || 0), 0),
+      baseChainCount: 0,
+      ruleCount: 0,
+      setCount: 0,
+      dnatCount: 0,
+      hooks: [],
+      dropHits: []
+    };
+    const countsByCategory = { all: tables.length, host: 0, container: 0, other: 0 };
+    for (const table of tables) countsByCategory[nftOwnerCategory(table)] += 1;
+    const visibleTables = filterNftTables(tables, category, query);
+    const searching = Boolean(String(query || "").trim());
+    const keyHooks = (Array.isArray(summary.hooks) ? summary.hooks : []).filter((item) => item.hook === "input" || item.hook === "forward" || item.hook === "output" || item.hasDropPolicy);
+    const dropHits = (Array.isArray(summary.dropHits) ? summary.dropHits : []).filter((hit) => category === "all" || nftOwnerCategory(hit) === category);
     return h(
       "div",
-      { "data-cm-card": "" },
-      h("div", { "data-cm-ghead": "", style: { paddingLeft: 0 } }, "nftables（" + data.tables.length + " 张表）"),
+      { "data-cm-fw": "" },
+      /* ── 1. 摘要、默认策略与检索条 ── */
       h(
         "div",
-        { "data-cm-dim": "", style: { marginBottom: "8px", fontSize: "var(--cm-f-xs)" } },
-        "这里只读骨架。改防火墙能一下把自己关在外面，所以本面板不做写；要看全文用下面的「复制规则」。"
-      ),
-      ...data.tables.map((table) => h(
-        "div",
-        { key: table.family + table.name, "data-cm-netrow": "" },
+        { "data-cm-card": "" },
         h(
           "div",
-          { style: { display: "flex", gap: "8px", alignItems: "center" } },
-          h("strong", null, table.name),
-          h("span", { "data-cm-dim": "" }, table.family),
+          { "data-cm-line": "" },
+          h(Glyph, { name: "shield", size: 14 }),
+          h("strong", null, "防火墙"),
+          h(
+            "span",
+            { "data-cm-dim": "" },
+            "nftables 只读 · " + summary.tableCount + " 张表 · " + summary.ruleCount + " 条规则" + (summary.dnatCount > 0 ? " · " + summary.dnatCount + " 条 NAT" : "")
+          ),
           h("div", { "data-cm-grow": "" }),
-          h("span", { "data-cm-dim": "" }, table.chains + " 条链")
+          data.at ? h("span", { "data-cm-hint": "", "data-cm-mono": "" }, jobClock(data.at)) : null,
+          onRefresh ? h("button", { "data-cm-btn": "", "data-cm-compact": "", disabled: loading, onClick: onRefresh }, loading ? "读取中…" : "刷新") : null,
+          data.raw && onCopyRaw ? h("button", { "data-cm-btn": "", "data-cm-compact": "", onClick: onCopyRaw }, copied ? "已复制" : "复制") : null,
+          data.raw && onDownloadRaw ? h("button", { "data-cm-btn": "", "data-cm-compact": "", onClick: onDownloadRaw }, "下载 .nft") : null
         ),
-        table.managedBy ? h("div", { "data-cm-dim": "", style: { fontSize: "var(--cm-f-xs)" } }, "由 " + table.managedBy + " 管，别手改") : null
-      )),
-      data.raw ? h("button", {
-        "data-cm-btn": "",
-        onClick: () => downloadText("nft-ruleset.txt", data.raw)
-      }, "复制规则全文") : null
+        keyHooks.length > 0 ? h(
+          "div",
+          { "data-cm-fw-policies": "" },
+          ...keyHooks.map((item) => h(
+            "span",
+            {
+              key: item.hook,
+              "data-cm-fw-policy": "",
+              "data-tone": item.hasDropPolicy ? "warn" : "on",
+              title: item.chains.map((c) => c.family + "/" + c.table + " (" + c.policy + ")").join(" · ")
+            },
+            h(Dot, { tone: item.hasDropPolicy ? "warn" : "on" }),
+            (NFT_HOOK_LABELS[item.hook] || item.hook) + " · " + (item.hasDropPolicy ? "默认拦截" : "默认放行")
+          ))
+        ) : null,
+        data.rawTruncated ? h(
+          "div",
+          { "data-cm-warn": "", style: { marginTop: "var(--cm-s2)" } },
+          "规则全文超过 200 KB，下载或复制的 .nft 已被截断；如需完整导出请在宿主机执行 sudo nft list ruleset。"
+        ) : null,
+        h(
+          "div",
+          { "data-cm-fw-toolbar": "" },
+          h(
+            "div",
+            { "data-cm-chips": "" },
+            ...[
+              ["all", "全部"],
+              ["host", "宿主"],
+              ["container", "容器"],
+              ["other", "托管"]
+            ].filter((pair) => pair[0] === "all" || countsByCategory[pair[0]] > 0).map((pair) => h("button", {
+              key: pair[0],
+              "data-cm-chip": "",
+              ...category === pair[0] ? { "data-on": "" } : {},
+              onClick: () => onChangeCategory && onChangeCategory(pair[0])
+            }, pair[1] + "（" + countsByCategory[pair[0]] + "）"))
+          ),
+          h("input", {
+            "data-cm-input": "",
+            "data-cm-fw-search": "",
+            value: query,
+            placeholder: "搜索端口、链名、规则或集合…",
+            onChange: (e) => onChangeQuery && onChangeQuery(e.target.value)
+          }),
+          query && onChangeQuery ? h("button", { "data-cm-btn": "", "data-cm-compact": "", onClick: () => onChangeQuery("") }, "清空") : null
+        )
+      ),
+      /* ── 2. 近期拦截（仅当有实际丢包命中且未搜索时，最多 3 条紧凑行） ── */
+      dropHits.length > 0 && !searching ? h(
+        "div",
+        { "data-cm-card": "" },
+        h(
+          "div",
+          { "data-cm-ghead": "", style: { paddingLeft: 0 } },
+          "近期拦截（" + dropHits.length + "）",
+          h("div", { "data-cm-grow": "" }),
+          h("span", { "data-cm-hint": "" }, "点一行定位规则链")
+        ),
+        h(
+          "div",
+          { "data-cm-fw-hits": "" },
+          ...dropHits.slice(0, 3).map((hit, index) => h(
+            "button",
+            {
+              key: hit.family + "/" + hit.table + "/" + hit.chain + "#" + index,
+              "data-cm-fw-hitrow": "",
+              title: hit.text,
+              onClick: () => onChangeQuery && onChangeQuery(hit.chain)
+            },
+            h("span", { "data-cm-fw-verdict": "", "data-tone": "bad" }, hit.logPrefix || hit.verdict),
+            h("span", { "data-cm-mono": "" }, hit.family + "/" + hit.table + " · " + hit.chain),
+            h("span", { "data-cm-grow": "" }),
+            h("span", { "data-cm-mono": "", "data-cm-dim": "" }, hit.packets + " 包 · " + sizeText(hit.bytes))
+          ))
+        )
+      ) : null,
+      /* ── 3. 规则表（宿主在前、容器次之、托管在后；原生 details） ── */
+      visibleTables.length === 0 ? h(
+        "div",
+        { "data-cm-card": "" },
+        h("div", { "data-cm-dim": "" }, tables.length === 0 ? "当前没有加载任何 nftables 规则表。" : "没有匹配当前筛选条件的规则。")
+      ) : h(
+        "div",
+        { "data-cm-fw-tables": "" },
+        ...visibleTables.map((table) => {
+          const chains = Array.isArray(table.chains) ? table.chains : [];
+          const sets = Array.isArray(table.sets) ? table.sets : [];
+          const flowtables = Array.isArray(table.flowtables) ? table.flowtables : [];
+          const activeChains = chains.filter((chain) => chain.rules && chain.rules.length > 0 || chain.isBase && chain.policy === "drop" || searching).sort((left, right) => {
+            if (left.isBase !== right.isBase) return left.isBase ? -1 : 1;
+            return left.name.localeCompare(right.name);
+          });
+          const hiddenEmptyCount = chains.length - activeChains.length;
+          const badgeText = table.managedBy ? compactManagedBy(table.managedBy) : NFT_OWNER_LABELS[table.owner] || table.owner;
+          return h(
+            "details",
+            {
+              key: nftTableKey(table) + (searching ? ":search" : ":base"),
+              "data-cm-details": "",
+              "data-cm-fw-table": "",
+              open: searching ? true : void 0
+            },
+            h(
+              "summary",
+              null,
+              h(
+                "span",
+                { "data-cm-fw-summary": "" },
+                h("strong", { "data-cm-mono": "" }, table.family + " " + table.name),
+                h("span", {
+                  "data-cm-fw-owner": "",
+                  "data-owner": nftOwnerCategory(table)
+                }, badgeText),
+                h("span", { "data-cm-grow": "" }),
+                h(
+                  "span",
+                  { "data-cm-dim": "", "data-cm-mono": "" },
+                  searching && table.matchCount > 0 ? "命中 " + table.matchCount + " 项" : (table.ruleCount || 0) + " 条规则" + (sets.length > 0 ? " · " + sets.length + " 集合" : "")
+                )
+              )
+            ),
+            h(
+              "div",
+              { "data-cm-fw-tbody": "" },
+              activeChains.length === 0 ? h(
+                "div",
+                { "data-cm-dim": "", style: { fontSize: "var(--cm-f-xs)" } },
+                hiddenEmptyCount > 0 ? "仅有 " + hiddenEmptyCount + " 条空链（默认放行）。" : "此表没有规则。"
+              ) : activeChains.map((chain) => h(
+                "div",
+                { key: chain.name, "data-cm-fw-chain": "" },
+                h(
+                  "div",
+                  { "data-cm-line": "", "data-cm-fw-chead": "" },
+                  h("strong", { "data-cm-mono": "" }, chain.name),
+                  chain.isBase && chain.hook ? h(
+                    "span",
+                    { "data-cm-dim": "", style: { fontSize: "var(--cm-f-xs)" } },
+                    NFT_HOOK_LABELS[chain.hook] || chain.hook
+                  ) : null,
+                  chain.isBase && chain.policy ? h("span", {
+                    "data-cm-fw-verdict": "",
+                    "data-tone": chain.policy === "drop" ? "warn" : "on"
+                  }, "policy " + chain.policy) : null,
+                  h("div", { "data-cm-grow": "" }),
+                  h(
+                    "span",
+                    { "data-cm-dim": "", "data-cm-mono": "", style: { fontSize: "var(--cm-f-xs)" } },
+                    (chain.rules || []).length + " 条"
+                  )
+                ),
+                (chain.rules || []).length === 0 ? h("div", { "data-cm-dim": "", style: { fontSize: "var(--cm-f-xs)" } }, "无规则，走默认策略") : h(
+                  "div",
+                  { "data-cm-fw-rules": "" },
+                  ...(chain.rules || []).map((rule, idx) => h(
+                    "div",
+                    { key: idx, "data-cm-fw-rule": "" },
+                    h("span", { "data-cm-fw-verdict": "", "data-tone": nftVerdictTone(rule.verdict) }, rule.verdict || "rule"),
+                    h("span", { "data-cm-mono": "", "data-cm-fw-ruletext": "" }, rule.text),
+                    rule.packets > 0 ? h("span", { "data-cm-mono": "", "data-cm-fw-counter": "" }, rule.packets + " 包") : null
+                  ))
+                )
+              )),
+              hiddenEmptyCount > 0 && activeChains.length > 0 ? h(
+                "div",
+                { "data-cm-dim": "", style: { fontSize: "var(--cm-f-xs)" } },
+                "另有 " + hiddenEmptyCount + " 条空链（默认放行）已折叠。"
+              ) : null,
+              flowtables.length > 0 ? h(
+                "div",
+                { "data-cm-dim": "", "data-cm-mono": "", style: { fontSize: "var(--cm-f-xs)" } },
+                "flowtable: " + flowtables.map((ft) => ft.name + (ft.devices?.length ? " (" + ft.devices.join(", ") + ")" : "")).join(" · ")
+              ) : null,
+              sets.length > 0 ? h(
+                "div",
+                { "data-cm-fw-sets": "" },
+                ...sets.map((item) => h(
+                  "details",
+                  { key: item.kind + ":" + item.name, "data-cm-details": "", style: { marginBottom: "var(--cm-s1)" } },
+                  h(
+                    "summary",
+                    null,
+                    "@" + item.name + "（" + item.elementCount + " 项）"
+                  ),
+                  item.elements.length === 0 ? h("div", { "data-cm-dim": "", style: { fontSize: "var(--cm-f-xs)" } }, "空集合") : h(
+                    "div",
+                    { "data-cm-fw-setelems": "" },
+                    ...item.elements.map((elem, idx) => h("span", { key: idx, "data-cm-tip": "" }, elem)),
+                    item.elementCount > item.elements.length ? h(
+                      "span",
+                      { "data-cm-dim": "", style: { fontSize: "var(--cm-f-xs)" } },
+                      "… 共 " + item.elementCount + " 项"
+                    ) : null
+                  )
+                ))
+              ) : null
+            )
+          );
+        })
+      )
     );
+  }
+  function FirewallPane({ onToast } = {}) {
+    const [state, setState] = react_default.useState({ loading: true, data: null, error: null });
+    const [category, setCategory] = react_default.useState("all");
+    const [query, setQuery] = react_default.useState("");
+    const [copied, setCopied] = react_default.useState(false);
+    const mountedRef = react_default.useRef(true);
+    const seqRef = react_default.useRef(0);
+    const copyTimerRef = react_default.useRef(null);
+    react_default.useEffect(() => {
+      mountedRef.current = true;
+      return () => {
+        mountedRef.current = false;
+        seqRef.current += 1;
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      };
+    }, []);
+    const load = react_default.useCallback(async () => {
+      const seq = seqRef.current + 1;
+      seqRef.current = seq;
+      setState((prev) => ({ loading: true, data: prev.data, error: null }));
+      try {
+        const value = await jget("/net/firewall");
+        if (!mountedRef.current || seqRef.current !== seq) return;
+        setState({ loading: false, data: value, error: null });
+      } catch (e) {
+        if (!mountedRef.current || seqRef.current !== seq) return;
+        setState((prev) => ({ loading: false, data: prev.data, error: e && e.message ? e.message : String(e) }));
+      }
+    }, []);
+    react_default.useEffect(() => {
+      load();
+    }, [load]);
+    const copyRaw = async () => {
+      const raw = state.data && state.data.raw ? state.data.raw : "";
+      if (!raw) return;
+      const ok = await copyText(raw);
+      if (!mountedRef.current) return;
+      if (ok) {
+        setCopied(true);
+        if (onToast) onToast("nftables 规则全文已复制");
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => {
+          copyTimerRef.current = null;
+          if (mountedRef.current) setCopied(false);
+        }, 2e3);
+      } else if (onToast) {
+        onToast({ bad: true, text: "复制失败，可点右侧「下载 .nft」保存" });
+      }
+    };
+    return h(FirewallView, {
+      data: state.data,
+      loading: state.loading,
+      error: state.error,
+      category,
+      query,
+      copied,
+      onChangeCategory: setCategory,
+      onChangeQuery: setQuery,
+      onRefresh: load,
+      onCopyRaw: () => {
+        void copyRaw();
+      },
+      onDownloadRaw: () => {
+        if (state.data && state.data.raw) downloadText("nft-ruleset.nft", state.data.raw);
+      }
+    });
   }
   function DiagnosePane() {
     const [target, setTarget] = react_default.useState("");
@@ -4354,6 +4971,1101 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
       ),
       h("div", { "data-cm-term": "", ref: hostRef }, overlay)
     );
+  }
+
+  // src/client/system-monitor.js
+  var LIVE_POLL_MS = 5e3;
+  var MAX_BACKOFF_MS = 3e4;
+  var WARMUP_DELAY_MS = 650;
+  var MAX_WARMUP_ROUNDS = 2;
+  var THERMAL_WARN_C = 65;
+  var THERMAL_BAD_C = 80;
+  var PSI_WARN_PERCENT = 5;
+  var PSI_BAD_PERCENT = 20;
+  var PSI_FULL_BAD_PERCENT = 5;
+  var MAX_HOTSPOT_ROWS = 8;
+  var ENV_LABELS = {
+    host: "宿主机",
+    systemd: "systemd 服务",
+    podman: "Podman 容器内",
+    docker: "Docker 容器内",
+    container: "容器内"
+  };
+  function computePollBackoffMs(baseMs, failures, maxMs = MAX_BACKOFF_MS) {
+    const count = Math.max(0, Math.floor(Number(failures) || 0));
+    if (count === 0) return baseMs;
+    return Math.min(maxMs, baseMs * 2 ** Math.min(count, 4));
+  }
+  function createMonitorPoller(options) {
+    const opts = options || {};
+    const fetchSnapshot = opts.fetchSnapshot;
+    const onWarmupDone = opts.onWarmupDone;
+    const isHidden = opts.isHidden || (() => typeof document !== "undefined" && Boolean(document.hidden));
+    const schedule = opts.schedule || ((fn, delayMs) => setTimeout(fn, delayMs));
+    const cancelSchedule = opts.cancelSchedule || ((id) => clearTimeout(id));
+    const createAbortController = opts.createAbortController || (() => typeof AbortController === "function" ? new AbortController() : null);
+    const baseMs = opts.baseMs ?? LIVE_POLL_MS;
+    const warmupMs = opts.warmupMs ?? WARMUP_DELAY_MS;
+    const maxBackoffMs = opts.maxBackoffMs ?? MAX_BACKOFF_MS;
+    const maxWarmupRounds = opts.maxWarmupRounds ?? MAX_WARMUP_ROUNDS;
+    let disposed = false;
+    let live = opts.initialLive !== false;
+    let pendingInitial = false;
+    let pollSeq = 0;
+    let timer = null;
+    let controller = null;
+    let warmupRounds = 0;
+    let failures = 0;
+    const clearTimer = () => {
+      if (timer !== null) {
+        cancelSchedule(timer);
+        timer = null;
+      }
+    };
+    const poll = async (force, showSpin, { manual = false } = {}) => {
+      if (disposed) return null;
+      if (!manual && isHidden()) {
+        clearTimer();
+        return null;
+      }
+      pendingInitial = false;
+      clearTimer();
+      if (controller) controller.abort();
+      const seq = ++pollSeq;
+      const current = createAbortController();
+      controller = current;
+      let data = null;
+      try {
+        data = await fetchSnapshot(force, current ? current.signal : void 0, showSpin);
+      } catch {
+        data = null;
+      } finally {
+        if (controller === current) controller = null;
+      }
+      if (disposed || current && current.signal.aborted || seq !== pollSeq) return null;
+      if (data) {
+        failures = 0;
+        const hasCpuSample = Boolean(
+          data.cpu && data.cpu.usagePercent !== null && data.cpu.usagePercent !== void 0
+        );
+        if (hasCpuSample) {
+          warmupRounds = 0;
+          if (onWarmupDone) onWarmupDone(false);
+        } else if (!data.cpu || warmupRounds >= maxWarmupRounds) {
+          if (onWarmupDone) onWarmupDone(true);
+        }
+      } else {
+        failures += 1;
+      }
+      if (!live || isHidden()) return data;
+      const needsWarmup = Boolean(
+        data && data.cpu && (data.cpu.usagePercent === null || data.cpu.usagePercent === void 0) && warmupRounds < maxWarmupRounds
+      );
+      const delay = needsWarmup ? warmupMs : computePollBackoffMs(baseMs, failures, maxBackoffMs);
+      clearTimer();
+      timer = schedule(() => {
+        timer = null;
+        if (disposed || !live || isHidden()) return;
+        if (needsWarmup) warmupRounds += 1;
+        void poll(needsWarmup, false);
+      }, delay);
+      return data;
+    };
+    return {
+      start() {
+        if (disposed) return;
+        if (isHidden()) {
+          pendingInitial = true;
+          return;
+        }
+        pendingInitial = false;
+        void poll(false, false);
+      },
+      setLive(nextLive) {
+        const normalized = Boolean(nextLive);
+        if (normalized === live) return;
+        live = normalized;
+        if (!live) {
+          clearTimer();
+          return;
+        }
+        if (!disposed && !isHidden()) {
+          pendingInitial = false;
+          void poll(false, false);
+        }
+      },
+      refreshManual() {
+        if (disposed) return Promise.resolve(null);
+        return poll(true, true, { manual: true });
+      },
+      handleVisibilityChange() {
+        if (disposed) return;
+        if (isHidden()) {
+          clearTimer();
+          return;
+        }
+        if (live || pendingInitial) {
+          pendingInitial = false;
+          void poll(false, false);
+        }
+      },
+      dispose() {
+        disposed = true;
+        pendingInitial = false;
+        clearTimer();
+        if (controller) {
+          controller.abort();
+          controller = null;
+        }
+      }
+    };
+  }
+  function formatRateText(bytesPerSec) {
+    if (bytesPerSec === null || bytesPerSec === void 0 || !Number.isFinite(Number(bytesPerSec))) return "—";
+    return sizeText(Number(bytesPerSec)) + "/s";
+  }
+  function formatFreqMhz(mhz) {
+    const value = Number(mhz);
+    if (!Number.isFinite(value) || value <= 0) return "";
+    return value >= 1e3 ? (value / 1e3).toFixed(2) + " GHz" : Math.round(value) + " MHz";
+  }
+  function classifyPsiLevel(pressure) {
+    if (!pressure || !pressure.cpu && !pressure.memory && !pressure.io) return "none";
+    const someValues = [
+      pressure.cpu && pressure.cpu.some ? pressure.cpu.some.avg10 : 0,
+      pressure.memory && pressure.memory.some ? pressure.memory.some.avg10 : 0,
+      pressure.io && pressure.io.some ? pressure.io.some.avg10 : 0
+    ].map(Number).filter(Number.isFinite);
+    const fullValues = [
+      pressure.memory && pressure.memory.full ? pressure.memory.full.avg10 : 0,
+      pressure.io && pressure.io.full ? pressure.io.full.avg10 : 0
+    ].map(Number).filter(Number.isFinite);
+    const maxSome = someValues.length ? Math.max(...someValues) : 0;
+    const maxFull = fullValues.length ? Math.max(...fullValues) : 0;
+    if (maxSome >= PSI_BAD_PERCENT || maxFull >= PSI_FULL_BAD_PERCENT) return "bad";
+    if (maxSome >= PSI_WARN_PERCENT || maxFull >= 1) return "warn";
+    return "ok";
+  }
+  function thermalTone(sensor) {
+    if (!sensor || sensor.celsius === null || sensor.celsius === void 0) return "off";
+    const value = Number(sensor.celsius);
+    if (!Number.isFinite(value)) return "off";
+    const maxVal = sensor && sensor.maxCelsius !== null && sensor.maxCelsius !== void 0 ? Number(sensor.maxCelsius) : NaN;
+    const critVal = sensor && sensor.critCelsius !== null && sensor.critCelsius !== void 0 ? Number(sensor.critCelsius) : NaN;
+    const hwLimit = Number.isFinite(maxVal) && maxVal > 0 ? maxVal : Number.isFinite(critVal) && critVal > 0 ? critVal : null;
+    const badLimit = hwLimit !== null ? Math.min(THERMAL_BAD_C, hwLimit) : THERMAL_BAD_C;
+    const warnLimit = Math.min(THERMAL_WARN_C, Math.max(0, badLimit - 10));
+    if (value >= badLimit) return "bad";
+    if (value >= warnLimit) return "warn";
+    return "on";
+  }
+  var VIRTUAL_IFACE_PATTERN = /^(?:veth|podman|cni-podman|docker|br-|virbr|lxcbr|cni|flannel|cali|kube|dummy|tunl|sit|ip6tnl)/i;
+  function summarizeNetworkFallback(network) {
+    const list = Array.isArray(network) ? network : [];
+    const candidates = [];
+    const errorInterfaces = [];
+    for (const iface of list) {
+      if (!iface || !iface.name) continue;
+      const isVirtual = Boolean(iface.virtual) || VIRTUAL_IFACE_PATTERN.test(iface.name);
+      const errors = (Number(iface.rxErrors) || 0) + (Number(iface.txErrors) || 0);
+      const dropped = (Number(iface.rxDropped) || 0) + (Number(iface.txDropped) || 0);
+      if (errors > 0 || dropped > 0) errorInterfaces.push({ name: iface.name, errors, dropped });
+      if (iface.internal || isVirtual) continue;
+      candidates.push(iface);
+    }
+    const physicalSet = candidates.filter((iface) => iface.physical === true && !iface.stacked);
+    const nonStackedSet = physicalSet.length > 0 ? physicalSet : candidates.filter((iface) => !iface.stacked);
+    const aggregateSet = nonStackedSet.length > 0 ? nonStackedSet : candidates;
+    let rxSum = 0;
+    let txSum = 0;
+    let hasRate = false;
+    let activePrimaryCount = 0;
+    for (const iface of aggregateSet) {
+      if (iface.linkUp === true || iface.operState === "up") activePrimaryCount += 1;
+      if (iface.rxBytesPerSec !== null && iface.rxBytesPerSec !== void 0 && Number.isFinite(Number(iface.rxBytesPerSec))) {
+        rxSum += Number(iface.rxBytesPerSec);
+        hasRate = true;
+      }
+      if (iface.txBytesPerSec !== null && iface.txBytesPerSec !== void 0 && Number.isFinite(Number(iface.txBytesPerSec))) {
+        txSum += Number(iface.txBytesPerSec);
+        hasRate = true;
+      }
+    }
+    errorInterfaces.sort((a, b) => b.errors + b.dropped - (a.errors + a.dropped));
+    return {
+      rxBytesPerSec: hasRate ? rxSum : null,
+      txBytesPerSec: hasRate ? txSum : null,
+      primaryCount: aggregateSet.length,
+      activePrimaryCount,
+      totalCount: list.length,
+      errorInterfaces: errorInterfaces.slice(0, 6)
+    };
+  }
+  function extractNumericSeries(list, pick) {
+    const out = [];
+    for (const item of Array.isArray(list) ? list : []) {
+      if (!item) continue;
+      const raw = pick(item);
+      if (raw === null || raw === void 0 || raw === "") continue;
+      const num = Number(raw);
+      if (Number.isFinite(num)) out.push(num);
+    }
+    return out;
+  }
+  function peakOf(series) {
+    let max = -Infinity;
+    for (const value of series) {
+      if (value > max) max = value;
+    }
+    return max;
+  }
+  function formatMonitorSummary(snapshot, workloadSummary) {
+    if (!snapshot) return "";
+    const host = snapshot.host || {};
+    const cpu = snapshot.cpu || {};
+    const mem = snapshot.memory || {};
+    const load = cpu.load || {};
+    const lines = [
+      "主机：" + (host.hostname || "—") + " · " + (host.osPrettyName || "—") + "（" + (ENV_LABELS[host.environment] || host.environment || "宿主机") + "）",
+      "内核：" + (host.kernelRelease || "—") + " · " + (host.arch || "—") + (host.uptimeSeconds ? " · 已运行 " + formatUptime(host.uptimeSeconds) : ""),
+      "CPU：" + (cpu.model || "—") + "（" + (cpu.logicalCores || "?") + " 核" + (cpu.usagePercent !== null && cpu.usagePercent !== void 0 ? "，当前 " + cpu.usagePercent.toFixed(1) + "%" : "") + "；负载 " + Number(load.one || 0).toFixed(2) + " / " + Number(load.five || 0).toFixed(2) + " / " + Number(load.fifteen || 0).toFixed(2) + "）",
+      "内存：" + sizeText(mem.usedBytes) + " / " + sizeText(mem.totalBytes) + "（" + Number(mem.usedPercent || 0).toFixed(1) + "%，可用 " + sizeText(mem.availableBytes) + "）"
+    ];
+    if (mem.swapTotalBytes > 0) {
+      lines.push("Swap：" + sizeText(mem.swapUsedBytes) + " / " + sizeText(mem.swapTotalBytes) + "（" + Number(mem.swapPercent || 0).toFixed(1) + "%）");
+    }
+    if (snapshot.pressure) {
+      const p = snapshot.pressure;
+      const parts = [];
+      if (p.cpu && p.cpu.some) parts.push("CPU some=" + p.cpu.some.avg10 + "%");
+      if (p.memory && p.memory.some) parts.push("内存 some=" + p.memory.some.avg10 + "%" + (p.memory.full ? "/full=" + p.memory.full.avg10 + "%" : ""));
+      if (p.io && p.io.some) parts.push("IO some=" + p.io.some.avg10 + "%" + (p.io.full ? "/full=" + p.io.full.avg10 + "%" : ""));
+      if (parts.length > 0) lines.push("PSI 压力（10s）：" + parts.join(" · "));
+    }
+    if (snapshot.kernel) {
+      const k = snapshot.kernel;
+      const kParts = [];
+      if (k.conntrack) {
+        kParts.push("conntrack " + k.conntrack.count + (k.conntrack.max ? "/" + k.conntrack.max + "（" + k.conntrack.usedPercent + "%）" : ""));
+      }
+      if (k.fileHandles) {
+        kParts.push("文件句柄 " + k.fileHandles.allocated + (k.fileHandles.max ? "/" + k.fileHandles.max : " / 不限"));
+      }
+      if (k.ipForward !== null && k.ipForward !== void 0) {
+        kParts.push("IPv4 转发 " + (k.ipForward ? "已开启" : "未开启"));
+      }
+      if (kParts.length > 0) lines.push("内核容量：" + kParts.join(" · "));
+    }
+    const netSummary = snapshot.networkSummary || summarizeNetworkFallback(snapshot.network);
+    if (netSummary.primaryCount > 0) {
+      lines.push("网络总吞吐：↓ " + formatRateText(netSummary.rxBytesPerSec) + "  ↑ " + formatRateText(netSummary.txBytesPerSec) + "（活动主口 " + netSummary.activePrimaryCount + "/" + netSummary.primaryCount + "）");
+    }
+    for (const disk of (snapshot.disks || []).slice(0, 8)) {
+      const roleText = disk.roles && disk.roles.length > 0 ? "[" + disk.roles.join(",") + "] " : "";
+      lines.push("磁盘 " + disk.mountPoint + "：" + roleText + sizeText(disk.usedBytes) + " / " + sizeText(disk.totalBytes) + "（" + Number(disk.usedPercent || 0).toFixed(1) + "%，剩余 " + sizeText(disk.availableBytes) + "）");
+    }
+    if (workloadSummary) {
+      lines.push("容器：运行中 " + workloadSummary.running + " / 共 " + workloadSummary.total + "（可用节点 " + workloadSummary.nodesReady + "/" + workloadSummary.nodesTotal + "）");
+    }
+    return lines.join("\n");
+  }
+  function collectHotspots(liveByNode, nodes, sortBy) {
+    const nodeMap = /* @__PURE__ */ new Map();
+    for (const node of Array.isArray(nodes) ? nodes : []) nodeMap.set(node.id, node);
+    const items = [];
+    if (liveByNode && typeof liveByNode.entries === "function") {
+      for (const [nodeId, entry] of liveByNode.entries()) {
+        const node = nodeMap.get(nodeId);
+        const rows = entry && Array.isArray(entry.rows) ? entry.rows : [];
+        for (const row of rows) {
+          if (!row || !row.name) continue;
+          items.push({
+            nodeId,
+            nodeLabel: node ? node.label : nodeId,
+            nodeKind: node ? node.kind : "podman",
+            name: row.name,
+            cpuPercent: Number(row.cpuPercent) || 0,
+            memUsed: Number(row.memUsed) || 0,
+            memLimit: Number(row.memLimit) || 0,
+            memPercent: Number(row.memPercent) || 0,
+            pids: Number(row.pids) || 0,
+            oomKills: Number(row.oomKills) || 0,
+            memHighEvents: Number(row.memHighEvents) || 0,
+            cpuThrottledCount: Number(row.cpuThrottledCount) || 0
+          });
+        }
+      }
+    }
+    return items.sort((left, right) => {
+      if (sortBy === "mem") {
+        const diff2 = right.memUsed - left.memUsed;
+        return diff2 !== 0 ? diff2 : right.cpuPercent - left.cpuPercent;
+      }
+      const diff = right.cpuPercent - left.cpuPercent;
+      return diff !== 0 ? diff : right.memUsed - left.memUsed;
+    }).slice(0, MAX_HOTSPOT_ROWS);
+  }
+  function renderPsiRow(label, entry, hideFull) {
+    if (!entry || !entry.some) {
+      return h(
+        "div",
+        { key: label, "data-cm-mon-psirow": "" },
+        h("span", { "data-cm-dim": "" }, label),
+        h("span", { "data-cm-dim": "" }, "—")
+      );
+    }
+    const some = entry.some;
+    const full = !hideFull && entry.full ? entry.full : null;
+    return h(
+      "div",
+      { key: label, "data-cm-mon-psirow": "" },
+      h("span", { "data-cm-mon-psilabel": "" }, label),
+      h(
+        "span",
+        { "data-cm-mono": "", "data-cm-mon-psival": "" },
+        "some ",
+        Number(some.avg10).toFixed(1),
+        "% / ",
+        Number(some.avg60).toFixed(1),
+        "%",
+        full ? " · full " + Number(full.avg10).toFixed(1) + "%" : ""
+      )
+    );
+  }
+  function SystemMonitorView(props) {
+    const {
+      snapshot,
+      loading,
+      refreshing,
+      error,
+      liveRefresh,
+      warmupDone,
+      showPerCore,
+      hotspotSort,
+      workloadSummary,
+      hotspots,
+      hostHistory,
+      activeMinutes,
+      onToggleLive,
+      onRefresh,
+      onCopySummary,
+      onTogglePerCore,
+      onChangeHotspotSort,
+      onChangeMinutes,
+      onOpenWorkload,
+      onOpenHostNet
+    } = props || {};
+    const isLive = liveRefresh !== false;
+    const sortMode = hotspotSort || "cpu";
+    const summary = workloadSummary || { total: 0, running: 0, nodesTotal: 0, nodesReady: 0, podmanTotal: 0, lxcTotal: 0 };
+    const hotspotRows = Array.isArray(hotspots) ? hotspots : [];
+    const minutes = Number(activeMinutes) || 60;
+    if (loading && !snapshot) {
+      return h(
+        "div",
+        { "data-cm-mon": "" },
+        h(
+          "div",
+          { "data-cm-card": "" },
+          h("div", { "data-cm-dim": "" }, "正在读取宿主机内核指标…"),
+          h("div", { "data-cm-skeleton": "" }, h("div", { key: "a" }), h("div", { key: "b" }))
+        )
+      );
+    }
+    if (!snapshot) {
+      return h(
+        "div",
+        { "data-cm-mon": "" },
+        h(
+          "div",
+          { "data-cm-card": "" },
+          h("div", { "data-cm-warn": "" }, "读不到宿主机监控数据：", error || "未知错误"),
+          h(
+            "div",
+            { "data-cm-actions": "", style: { marginTop: "var(--cm-s3)" } },
+            h("button", { "data-cm-btn": "", "data-primary": "", onClick: onRefresh }, "重试")
+          )
+        )
+      );
+    }
+    const host = snapshot.host || {};
+    const cpu = snapshot.cpu || {};
+    const mem = snapshot.memory || {};
+    const load = cpu.load || {};
+    const pressure = snapshot.pressure || null;
+    const kernel = snapshot.kernel || null;
+    const cgroup = snapshot.cgroup || null;
+    const disks = Array.isArray(snapshot.disks) ? snapshot.disks : [];
+    const diskIo = Array.isArray(snapshot.diskIo) ? snapshot.diskIo : [];
+    const network = Array.isArray(snapshot.network) ? snapshot.network : [];
+    const netSummary = snapshot.networkSummary || summarizeNetworkFallback(network);
+    const thermals = Array.isArray(snapshot.thermals) ? snapshot.thermals : [];
+    const runtimeInfo = snapshot.runtime || {};
+    const cpuReady = cpu.usagePercent !== null && cpu.usagePercent !== void 0;
+    const cpuVal = cpuReady ? Number(cpu.usagePercent).toFixed(1) : warmupDone || !isLive ? "—" : "采样中";
+    const cpuDetailParts = [];
+    if (cpu.userPercent !== null && cpu.userPercent !== void 0) cpuDetailParts.push("用户 " + Number(cpu.userPercent).toFixed(1) + "%");
+    if (cpu.systemPercent !== null && cpu.systemPercent !== void 0) cpuDetailParts.push("内核 " + Number(cpu.systemPercent).toFixed(1) + "%");
+    if (cpu.iowaitPercent !== null && cpu.iowaitPercent !== void 0 && cpu.iowaitPercent > 0) {
+      cpuDetailParts.push("IO 等待 " + Number(cpu.iowaitPercent).toFixed(1) + "%");
+    }
+    if (cpu.stealPercent !== null && cpu.stealPercent !== void 0 && cpu.stealPercent >= 0.5) {
+      cpuDetailParts.push("宿主机抢占 " + Number(cpu.stealPercent).toFixed(1) + "%");
+    }
+    const freqParts = [
+      cpu.logicalCores ? cpu.logicalCores + " 核" : "",
+      cpu.curSpeedMhz ? formatFreqMhz(cpu.curSpeedMhz) : cpu.maxSpeedMhz ? "最高 " + formatFreqMhz(cpu.maxSpeedMhz) : "",
+      cpu.governor || ""
+    ].filter(Boolean);
+    const psiLevel = classifyPsiLevel(pressure);
+    const psiHeadline = psiLevel === "none" ? "未开启" : psiLevel === "bad" ? "资源争用" : psiLevel === "warn" ? "轻微等待" : "平稳";
+    const psiTone = psiLevel === "bad" ? "bad" : psiLevel === "warn" ? "warn" : psiLevel === "ok" ? "on" : "off";
+    const seriesRaw = hostHistory && Array.isArray(hostHistory.series) ? hostHistory.series : [];
+    const loadSeries = extractNumericSeries(seriesRaw, (pt) => pt.load);
+    const memSeries = extractNumericSeries(seriesRaw, (pt) => pt.memPercent);
+    const cpuSeries = extractNumericSeries(seriesRaw, (pt) => pt.cpuPercent);
+    const cgroupParts = [];
+    if (cgroup && cgroup.memoryLimitBytes) {
+      const curText = cgroup.memoryCurrentBytes !== null && cgroup.memoryCurrentBytes !== void 0 ? sizeText(cgroup.memoryCurrentBytes) + " / " : "";
+      cgroupParts.push("内存 " + curText + sizeText(cgroup.memoryLimitBytes));
+    }
+    if (cgroup && cgroup.cpuQuotaCores) {
+      cgroupParts.push("CPU " + cgroup.cpuQuotaCores + " 核");
+    }
+    if (cgroup && cgroup.memoryOomKills > 0) {
+      cgroupParts.push("OOM ×" + cgroup.memoryOomKills);
+    }
+    return h(
+      "div",
+      { "data-cm-mon": "" },
+      /* ── 1. 宿主摘要与控制条 ── */
+      h(
+        "div",
+        { "data-cm-card": "", "data-cm-mon-head": "" },
+        h(
+          "div",
+          { "data-cm-line": "" },
+          h("strong", { "data-cm-heroname": "" }, host.hostname || "本机"),
+          h("span", { "data-cm-tag": "" }, ENV_LABELS[host.environment] || host.environment || "宿主机"),
+          h(
+            "span",
+            { "data-cm-dim": "" },
+            [host.osPrettyName, host.kernelRelease ? "内核 " + host.kernelRelease : "", host.arch, host.uptimeSeconds ? "已运行 " + formatUptime(host.uptimeSeconds) : ""].filter(Boolean).join(" · ")
+          ),
+          h("div", { "data-cm-grow": "" }),
+          snapshot.collectedAt ? h("span", { "data-cm-hint": "", "data-cm-mono": "" }, jobClock(snapshot.collectedAt)) : null,
+          h("button", {
+            "data-cm-chip": "",
+            ...isLive ? { "data-on": "" } : {},
+            onClick: onToggleLive
+          }, isLive ? "实时刷新开" : "已暂停刷新"),
+          h("button", {
+            "data-cm-btn": "",
+            "data-cm-compact": "",
+            disabled: refreshing,
+            onClick: onRefresh
+          }, refreshing ? "采样中…" : "立即采样"),
+          h("button", {
+            "data-cm-btn": "",
+            "data-cm-compact": "",
+            onClick: onCopySummary
+          }, "复制摘要")
+        ),
+        error ? h("div", { "data-cm-warn": "", style: { marginTop: "var(--cm-s2)" } }, "刷新受阻，正在退避重试：", error) : null
+      ),
+      /* ── 2. 核心四格遥测（CPU / 内存 / PSI 压力 / 宿主概况） ── */
+      h(
+        "div",
+        { "data-cm-mon-kpis": "" },
+        // CPU 格
+        h(
+          "div",
+          { key: "cpu", "data-cm-tile": "" },
+          h(
+            "div",
+            { "data-cm-tilehead": "" },
+            h("span", { "data-cm-tileicon": "" }, h(Glyph, { name: "activity", size: 13 })),
+            "CPU",
+            h("div", { "data-cm-grow": "" }),
+            Array.isArray(cpu.perCorePercent) && cpu.perCorePercent.length > 0 ? h("button", {
+              "data-cm-mon-link": "",
+              onClick: onTogglePerCore
+            }, showPerCore ? "收起各核" : "各核") : null
+          ),
+          h(
+            "div",
+            { "data-cm-big": "", key: String(cpuVal) },
+            cpuVal,
+            cpuReady ? h("span", { "data-cm-bigunit": "" }, "%") : null
+          ),
+          h(
+            "div",
+            { "data-cm-tilesub": "" },
+            cpuDetailParts.length > 0 ? cpuDetailParts.join(" · ") : warmupDone || !isLive ? cpu.model || "—" : "正在建立差值基线…"
+          ),
+          h(
+            "div",
+            { "data-cm-tilesub": "" },
+            "负载 " + Number(load.one || 0).toFixed(2) + " / " + Number(load.five || 0).toFixed(2) + " / " + Number(load.fifteen || 0).toFixed(2) + (freqParts.length ? " · " + freqParts.join(" · ") : "")
+          ),
+          cpuReady ? h(Meter, { percent: cpu.usagePercent, tall: true }) : null
+        ),
+        // 内存与 Swap 格
+        h(
+          "div",
+          { key: "mem", "data-cm-tile": "" },
+          h(
+            "div",
+            { "data-cm-tilehead": "" },
+            h("span", { "data-cm-tileicon": "" }, h(Glyph, { name: "cpu", size: 13 })),
+            "内存"
+          ),
+          h(
+            "div",
+            { "data-cm-big": "", key: String(mem.usedPercent || 0) },
+            Number(mem.usedPercent || 0).toFixed(1),
+            h("span", { "data-cm-bigunit": "" }, "%")
+          ),
+          h("div", { "data-cm-tilesub": "" }, sizeText(mem.usedBytes) + " / " + sizeText(mem.totalBytes)),
+          h(
+            "div",
+            { "data-cm-tilesub": "" },
+            "可用 " + sizeText(mem.availableBytes) + (mem.cachedBytes !== null && mem.cachedBytes !== void 0 ? " · 缓存 " + sizeText(mem.cachedBytes) : "") + (mem.dirtyBytes && mem.dirtyBytes >= 1024 * 1024 ? " · 脏页 " + sizeText(mem.dirtyBytes) : "")
+          ),
+          h(Meter, { percent: mem.usedPercent, tall: true }),
+          mem.swapTotalBytes > 0 ? h(
+            "div",
+            { "data-cm-mon-swap": "" },
+            h("span", { "data-cm-dim": "" }, "Swap " + sizeText(mem.swapUsedBytes) + " / " + sizeText(mem.swapTotalBytes) + "（" + Number(mem.swapPercent || 0).toFixed(0) + "%）"),
+            h(Meter, { percent: mem.swapPercent })
+          ) : null
+        ),
+        // PSI 内核压力格
+        h(
+          "div",
+          { key: "psi", "data-cm-tile": "" },
+          h(
+            "div",
+            { "data-cm-tilehead": "" },
+            h("span", { "data-cm-tileicon": "" }, h(Glyph, { name: "gauge", size: 13 })),
+            "内核压力 PSI",
+            h("div", { "data-cm-grow": "" }),
+            h(Dot, { tone: psiTone })
+          ),
+          h("div", { "data-cm-big": "", "data-cm-mon-psistate": "", "data-tone": psiTone }, psiHeadline),
+          pressure ? h(
+            "div",
+            { "data-cm-mon-psilist": "" },
+            renderPsiRow("CPU", pressure.cpu, true),
+            renderPsiRow("内存", pressure.memory, false),
+            renderPsiRow("IO", pressure.io, false)
+          ) : h("div", { "data-cm-tilesub": "" }, "当前环境未暴露 /proc/pressure（内核未开启或权限受限）")
+        ),
+        // 容器宿主与插件状态格
+        h(
+          "div",
+          { key: "host-summary", "data-cm-tile": "" },
+          h(
+            "div",
+            { "data-cm-tilehead": "" },
+            h("span", { "data-cm-tileicon": "" }, h(Glyph, { name: "boxes", size: 13 })),
+            "运行时概况"
+          ),
+          h(
+            "div",
+            { "data-cm-big": "" },
+            String(summary.running),
+            h("span", { "data-cm-bigunit": "" }, " / " + summary.total + " 运行中")
+          ),
+          h(
+            "div",
+            { "data-cm-tilesub": "" },
+            "节点 " + summary.nodesReady + "/" + summary.nodesTotal + " · Podman " + summary.podmanTotal + " · LXC " + summary.lxcTotal
+          ),
+          cgroupParts.length > 0 ? h("div", { "data-cm-tilesub": "" }, "cgroup 限额：" + cgroupParts.join(" · ")) : h(
+            "div",
+            { "data-cm-tilesub": "" },
+            "插件内存 " + sizeText(runtimeInfo.rssBytes) + (runtimeInfo.uptimeSeconds ? " · 已运行 " + formatUptime(runtimeInfo.uptimeSeconds) : "")
+          )
+        )
+      ),
+      /* ── 2.5 可展开每核 CPU 分布 ── */
+      showPerCore && Array.isArray(cpu.perCorePercent) && cpu.perCorePercent.length > 0 ? h(
+        "div",
+        { "data-cm-card": "" },
+        h(
+          "div",
+          { "data-cm-ghead": "", style: { paddingLeft: 0 } },
+          "各逻辑核占用（" + cpu.perCorePercent.length + " 核）",
+          cpu.procsRunning !== null && cpu.procsRunning !== void 0 ? h("span", { "data-cm-hint": "" }, "可运行队列 " + cpu.procsRunning + (cpu.procsBlocked ? " · IO 阻塞 " + cpu.procsBlocked : "")) : null
+        ),
+        h(
+          "div",
+          { "data-cm-mon-cores": "" },
+          ...cpu.perCorePercent.map((pct, index) => {
+            const coreId = Array.isArray(cpu.perCoreIds) && Number.isInteger(cpu.perCoreIds[index]) ? cpu.perCoreIds[index] : index;
+            return h(
+              "div",
+              { key: "c" + coreId, "data-cm-mon-core": "" },
+              h(
+                "div",
+                { "data-cm-line": "" },
+                h("span", { "data-cm-mono": "", "data-cm-dim": "" }, "C" + coreId),
+                h("div", { "data-cm-grow": "" }),
+                h("span", { "data-cm-mono": "" }, Number(pct).toFixed(0) + "%")
+              ),
+              h(Meter, { percent: pct })
+            );
+          })
+        )
+      ) : null,
+      /* ── 3. 宿主历史趋势 ── */
+      h(
+        "div",
+        { "data-cm-card": "" },
+        h(
+          "div",
+          { "data-cm-ghead": "", style: { paddingLeft: 0 } },
+          "宿主趋势",
+          h("div", { "data-cm-grow": "" }),
+          h(
+            "div",
+            { "data-cm-range": "" },
+            ...[["60", "1h"], ["360", "6h"], ["1440", "24h"]].map((entry) => h("button", {
+              key: entry[0],
+              "data-cm-rangeitem": "",
+              ...String(minutes) === entry[0] ? { "data-on": "" } : {},
+              onClick: () => onChangeMinutes && onChangeMinutes(Number(entry[0]))
+            }, entry[1]))
+          )
+        ),
+        loadSeries.length >= 2 || memSeries.length >= 2 || cpuSeries.length >= 2 ? h(
+          "div",
+          { "data-cm-mon-trends": "" },
+          h(
+            "div",
+            { key: "t-load", "data-cm-tile": "" },
+            h(
+              "div",
+              { "data-cm-tilehead": "" },
+              "1 分钟负载",
+              h("div", { "data-cm-grow": "" }),
+              h("span", { "data-cm-mono": "" }, loadSeries.length >= 2 ? "峰值 " + peakOf(loadSeries).toFixed(2) : "—")
+            ),
+            h(HostSpark, { series: loadSeries })
+          ),
+          h(
+            "div",
+            { key: "t-mem", "data-cm-tile": "" },
+            h(
+              "div",
+              { "data-cm-tilehead": "" },
+              "内存占用（%）",
+              h("div", { "data-cm-grow": "" }),
+              h("span", { "data-cm-mono": "" }, memSeries.length >= 2 ? "峰值 " + peakOf(memSeries).toFixed(1) + "%" : "—")
+            ),
+            h(HostSpark, { series: memSeries })
+          ),
+          cpuSeries.length >= 2 ? h(
+            "div",
+            { key: "t-cpu", "data-cm-tile": "" },
+            h(
+              "div",
+              { "data-cm-tilehead": "" },
+              "CPU 占用（%）",
+              h("div", { "data-cm-grow": "" }),
+              h("span", { "data-cm-mono": "" }, "峰值 " + peakOf(cpuSeries).toFixed(1) + "%")
+            ),
+            h(HostSpark, { series: cpuSeries })
+          ) : null
+        ) : h("div", { "data-cm-dim": "" }, "历史采样点不足（服务端每 30 秒落盘一次，稍等片刻即可出曲线）。")
+      ),
+      /* ── 4. 主体双栏：存储挂载 & 块设备 IO  |  容器资源热点 ── */
+      h(
+        "div",
+        { "data-cm-mon-grid": "" },
+        // 存储挂载 + 块 IO
+        h(
+          "div",
+          { "data-cm-card": "" },
+          h(
+            "div",
+            { "data-cm-ghead": "", style: { paddingLeft: 0 } },
+            h(Glyph, { name: "disk", size: 13 }),
+            "存储挂载与磁盘 IO",
+            h("div", { "data-cm-grow": "" }),
+            h("span", { "data-cm-hint": "" }, disks.length + " 个持久化挂载")
+          ),
+          disks.length === 0 ? h("div", { "data-cm-dim": "" }, "没有可读的持久化挂载。") : h(
+            "div",
+            { "data-cm-mon-list": "" },
+            ...disks.map((disk) => h(
+              "div",
+              { key: disk.mountPoint, "data-cm-mon-diskrow": "" },
+              h(
+                "div",
+                { "data-cm-line": "" },
+                h("span", { "data-cm-mono": "", "data-cm-mon-mount": "" }, disk.mountPoint),
+                disk.fsType ? h("span", { "data-cm-tip": "" }, disk.fsType) : null,
+                ...(disk.roles || []).map((role) => h("span", { key: role, "data-cm-mon-role": "" }, role)),
+                h("div", { "data-cm-grow": "" }),
+                h("span", { "data-cm-mono": "" }, Number(disk.usedPercent || 0).toFixed(1) + "%")
+              ),
+              h(
+                "div",
+                { "data-cm-dim": "", "data-cm-mon-meta": "" },
+                sizeText(disk.usedBytes) + " / " + sizeText(disk.totalBytes) + " · 可用 " + sizeText(disk.availableBytes) + (disk.device ? " · " + disk.device : "")
+              ),
+              h(Meter, { percent: disk.usedPercent })
+            ))
+          ),
+          diskIo.length > 0 ? h(
+            "div",
+            { "data-cm-mon-sub": "" },
+            h("div", { "data-cm-ghead": "", style: { paddingLeft: 0 } }, "块设备实时 IO（/proc/diskstats）"),
+            ...diskIo.map((dev) => h(
+              "div",
+              { key: dev.name, "data-cm-mon-iorow": "" },
+              h("span", { "data-cm-mono": "" }, dev.name),
+              h(
+                "span",
+                { "data-cm-mono": "", "data-cm-dim": "" },
+                "读 " + formatRateText(dev.readBytesPerSec) + " · 写 " + formatRateText(dev.writeBytesPerSec)
+              ),
+              h("div", { "data-cm-grow": "" }),
+              h(
+                "span",
+                { "data-cm-mono": "", "data-cm-dim": "" },
+                (dev.busyPercent !== null && dev.busyPercent !== void 0 ? "繁忙 " + Number(dev.busyPercent).toFixed(0) + "%" : warmupDone || !isLive ? "—" : "采样中") + (dev.inFlight > 0 ? " · 队列 " + dev.inFlight : "")
+              )
+            ))
+          ) : null
+        ),
+        // 容器资源热点
+        h(
+          "div",
+          { "data-cm-card": "" },
+          h(
+            "div",
+            { "data-cm-ghead": "", style: { paddingLeft: 0 } },
+            h(Glyph, { name: "boxes", size: 13 }),
+            "容器资源热点",
+            h("div", { "data-cm-grow": "" }),
+            h(
+              "div",
+              { "data-cm-range": "" },
+              h("button", {
+                "data-cm-rangeitem": "",
+                ...sortMode === "cpu" ? { "data-on": "" } : {},
+                onClick: () => onChangeHotspotSort && onChangeHotspotSort("cpu")
+              }, "按 CPU"),
+              h("button", {
+                "data-cm-rangeitem": "",
+                ...sortMode === "mem" ? { "data-on": "" } : {},
+                onClick: () => onChangeHotspotSort && onChangeHotspotSort("mem")
+              }, "按内存")
+            )
+          ),
+          hotspotRows.length === 0 ? h("div", { "data-cm-dim": "" }, "当前没有运行中的容器，或各节点实时占用尚未回传。") : h(
+            "div",
+            { "data-cm-mon-list": "" },
+            ...hotspotRows.map((item) => h(
+              "button",
+              {
+                key: item.nodeId + "/" + item.name,
+                "data-cm-mon-hotrow": "",
+                onClick: () => onOpenWorkload && onOpenWorkload(item.nodeId, item.name, item.nodeKind)
+              },
+              h(
+                "div",
+                { "data-cm-mon-hotmain": "" },
+                h(
+                  "div",
+                  { "data-cm-line": "" },
+                  h("strong", null, item.name),
+                  h("span", { "data-cm-tip": "" }, item.nodeLabel),
+                  item.oomKills > 0 ? h("span", { "data-cm-mon-alert": "", "data-tone": "bad" }, "OOM ×" + item.oomKills) : null,
+                  item.oomKills === 0 && item.memHighEvents > 0 ? h("span", { "data-cm-mon-alert": "", "data-tone": "warn" }, "内存受压") : null,
+                  item.cpuThrottledCount > 0 ? h("span", { "data-cm-mon-alert": "", "data-tone": "warn" }, "限流 " + item.cpuThrottledCount) : null,
+                  h("div", { "data-cm-grow": "" }),
+                  h("span", { "data-cm-mono": "" }, "CPU " + item.cpuPercent.toFixed(1) + "%"),
+                  h(
+                    "span",
+                    { "data-cm-mono": "", "data-cm-dim": "" },
+                    sizeText(item.memUsed) + (item.memLimit > 0 ? " / " + sizeText(item.memLimit) : "")
+                  )
+                ),
+                item.memLimit > 0 ? h(Meter, { percent: item.memPercent }) : null
+              )
+            ))
+          )
+        )
+      ),
+      /* ── 5. 底栏双卡：宿主内核与网络总览（不重复罗列网卡表）  |  硬件温度与系统细节 ── */
+      h(
+        "div",
+        { "data-cm-mon-grid": "" },
+        // 容器宿主内核容量与网络总吞吐
+        h(
+          "div",
+          { "data-cm-card": "" },
+          h(
+            "div",
+            { "data-cm-ghead": "", style: { paddingLeft: 0 } },
+            h(Glyph, { name: "network", size: 13 }),
+            "内核容量与网络总览",
+            h("div", { "data-cm-grow": "" }),
+            onOpenHostNet ? h("button", {
+              "data-cm-mon-link": "",
+              onClick: () => onOpenHostNet("interfaces")
+            }, "管理网卡 →") : null,
+            onOpenHostNet ? h("button", {
+              "data-cm-mon-link": "",
+              onClick: () => onOpenHostNet("firewall")
+            }, "防火墙 →") : null
+          ),
+          // 聚合主网卡吞吐：完整接口/IP/邻居/NM 连接留给「宿主网络 → 网卡」
+          h(
+            "div",
+            { "data-cm-mon-kblock": "" },
+            h(
+              "div",
+              { "data-cm-line": "" },
+              h("span", { "data-cm-dim": "" }, "主网卡聚合吞吐"),
+              h("span", { "data-cm-tip": "" }, "活动 " + netSummary.activePrimaryCount + "/" + netSummary.primaryCount + " · 共 " + netSummary.totalCount + " 口"),
+              h("div", { "data-cm-grow": "" }),
+              h("span", { "data-cm-mono": "" }, "↓ " + formatRateText(netSummary.rxBytesPerSec) + "  ↑ " + formatRateText(netSummary.txBytesPerSec))
+            ),
+            netSummary.errorInterfaces && netSummary.errorInterfaces.length > 0 ? h(
+              "div",
+              { "data-cm-mon-errlist": "" },
+              ...netSummary.errorInterfaces.map((item) => h(
+                "div",
+                { key: item.name, "data-cm-mon-krow": "" },
+                h(Dot, { tone: "off" }),
+                h("span", { "data-cm-mono": "" }, item.name),
+                h("div", { "data-cm-grow": "" }),
+                h(
+                  "span",
+                  { "data-cm-mono": "", "data-cm-dim": "" },
+                  [
+                    item.errors > 0 ? t("累计错误 ") + item.errors : "",
+                    item.dropped > 0 ? t("累计丢包 ") + item.dropped : ""
+                  ].filter(Boolean).join(" · ")
+                )
+              ))
+            ) : h("div", { "data-cm-dim": "", "data-cm-mon-meta": "" }, "各接口无错包/丢包；单口详情与配置请前往「宿主网络 → 网卡」。")
+          ),
+          // Linux 容器宿主内核容量：conntrack / file-nr / ip_forward
+          kernel ? h(
+            "div",
+            { "data-cm-mon-sub": "" },
+            kernel.conntrack ? h(
+              "div",
+              { "data-cm-mon-kblock": "" },
+              h(
+                "div",
+                { "data-cm-line": "" },
+                h("span", { "data-cm-dim": "" }, "连接跟踪 conntrack"),
+                h("div", { "data-cm-grow": "" }),
+                h(
+                  "span",
+                  { "data-cm-mono": "" },
+                  kernel.conntrack.count + (kernel.conntrack.max ? " / " + kernel.conntrack.max + "（" + Number(kernel.conntrack.usedPercent || 0).toFixed(1) + "%）" : "")
+                )
+              ),
+              kernel.conntrack.usedPercent !== null && kernel.conntrack.usedPercent !== void 0 ? h(Meter, { percent: kernel.conntrack.usedPercent }) : null
+            ) : null,
+            kernel.fileHandles ? h(
+              "div",
+              { "data-cm-mon-krow": "" },
+              h("span", { "data-cm-dim": "" }, "系统文件句柄（file-nr）"),
+              h("div", { "data-cm-grow": "" }),
+              h(
+                "span",
+                { "data-cm-mono": "" },
+                kernel.fileHandles.allocated + (kernel.fileHandles.max ? " / " + kernel.fileHandles.max : " / 不限")
+              )
+            ) : null,
+            kernel.ipForward !== null && kernel.ipForward !== void 0 ? h(
+              "div",
+              { "data-cm-mon-krow": "" },
+              h("span", { "data-cm-dim": "" }, "IPv4 路由转发（ip_forward）"),
+              h("div", { "data-cm-grow": "" }),
+              h(Dot, { tone: kernel.ipForward ? "on" : "warn" }),
+              h("span", { "data-cm-mono": "" }, kernel.ipForward ? "已开启" : "未开启")
+            ) : null
+          ) : null
+        ),
+        // 硬件温度 + 系统运行时折叠
+        h(
+          "div",
+          { "data-cm-card": "" },
+          h(
+            "div",
+            { "data-cm-ghead": "", style: { paddingLeft: 0 } },
+            h(Glyph, { name: "thermometer", size: 13 }),
+            "硬件温度"
+          ),
+          thermals.length === 0 ? h("div", { "data-cm-dim": "" }, "当前环境未暴露硬件温度传感器（虚拟机或容器内常见）。") : h(
+            "div",
+            { "data-cm-mon-list": "" },
+            ...thermals.map((sensor) => {
+              const tone = thermalTone(sensor);
+              const limitLabel = sensor.maxCelsius ? "上限 " + sensor.maxCelsius + "℃" : sensor.critCelsius ? "临界 " + sensor.critCelsius + "℃" : "";
+              return h(
+                "div",
+                { key: sensor.label, "data-cm-mon-thermrow": "" },
+                h(Dot, { tone }),
+                h("span", null, sensor.label),
+                h("div", { "data-cm-grow": "" }),
+                limitLabel ? h("span", { "data-cm-dim": "", "data-cm-mono": "" }, limitLabel) : null,
+                h("span", { "data-cm-mono": "", "data-cm-mon-temp": "", "data-tone": tone }, Number(sensor.celsius).toFixed(1) + "℃")
+              );
+            })
+          ),
+          h(
+            "details",
+            { "data-cm-details": "", style: { marginTop: "var(--cm-s4)", marginBottom: 0 } },
+            h("summary", null, "主机与插件运行时信息"),
+            kv([
+              ["型号", host.machineModel || "—"],
+              ["内核版本", host.kernelVersion || host.kernelRelease || "—"],
+              ["时区", host.timezone || "—"],
+              ["CPU 型号", cpu.model || "—"],
+              ["指标来源", [cpu.source ? "CPU:" + cpu.source : "", mem.source ? "内存:" + mem.source : ""].filter(Boolean).join(" · ") || "—"],
+              ["Node / PID", (runtimeInfo.nodeVersion || "—") + " / " + (runtimeInfo.pid || "—")],
+              ["V8 堆 / RSS", sizeText(runtimeInfo.heapUsedBytes) + " / " + sizeText(runtimeInfo.rssBytes)],
+              ["历史存储", runtimeInfo.metrics ? runtimeInfo.metrics.samples + " 条 · " + sizeText(runtimeInfo.metrics.bytes) + "（留 " + runtimeInfo.metrics.keepDays + " 天）" : "—"]
+            ])
+          )
+        )
+      )
+    );
+  }
+  function SystemMonitorPane({
+    nodes,
+    workloads,
+    liveByNode,
+    hostHistory,
+    hostMinutes,
+    onChangeMinutes,
+    onOpenWorkload,
+    onOpenHostNet,
+    onToast
+  }) {
+    const safeNodes = Array.isArray(nodes) ? nodes : [];
+    const safeWorkloads = Array.isArray(workloads) ? workloads : [];
+    const activeMinutes = Number(hostMinutes) || 60;
+    const [snapshot, setSnapshot] = react_default.useState(null);
+    const [loading, setLoading] = react_default.useState(true);
+    const [refreshing, setRefreshing] = react_default.useState(false);
+    const [liveRefresh, setLiveRefresh] = react_default.useState(true);
+    const [warmupDone, setWarmupDone] = react_default.useState(false);
+    const [showPerCore, setShowPerCore] = react_default.useState(false);
+    const [hotspotSort, setHotspotSort] = react_default.useState("cpu");
+    const [error, setError] = react_default.useState("");
+    const mountedRef = react_default.useRef(true);
+    const seqRef = react_default.useRef(0);
+    const liveRefreshRef = react_default.useRef(liveRefresh);
+    const pollerRef = react_default.useRef(null);
+    react_default.useEffect(() => {
+      mountedRef.current = true;
+      return () => {
+        mountedRef.current = false;
+        seqRef.current += 1;
+      };
+    }, []);
+    const fetchSnapshot = react_default.useCallback(async (force, signal, showSpin) => {
+      const seq = seqRef.current + 1;
+      seqRef.current = seq;
+      if (showSpin) setRefreshing(true);
+      try {
+        const data = await jget("/system" + (force ? "?refresh=1" : ""), { signal });
+        if (!mountedRef.current || seqRef.current !== seq) return null;
+        setSnapshot(data);
+        setError("");
+        return data;
+      } catch (err) {
+        if (!mountedRef.current || signal && signal.aborted || seqRef.current !== seq) return null;
+        setError(err && err.message ? err.message : String(err));
+        return null;
+      } finally {
+        if (mountedRef.current && seqRef.current === seq) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    }, []);
+    react_default.useEffect(() => {
+      const poller = createMonitorPoller({
+        fetchSnapshot,
+        onWarmupDone: setWarmupDone,
+        initialLive: liveRefreshRef.current
+      });
+      pollerRef.current = poller;
+      poller.start();
+      const onVisibility = () => {
+        poller.handleVisibilityChange();
+      };
+      if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibility);
+      return () => {
+        poller.dispose();
+        if (pollerRef.current === poller) pollerRef.current = null;
+        if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
+      };
+    }, [fetchSnapshot]);
+    function handleToggleLive() {
+      const next = !liveRefreshRef.current;
+      liveRefreshRef.current = next;
+      setLiveRefresh(next);
+      if (pollerRef.current) pollerRef.current.setLive(next);
+    }
+    function handleManualRefresh() {
+      if (pollerRef.current) void pollerRef.current.refreshManual();
+    }
+    const workloadSummary = react_default.useMemo(() => ({
+      total: safeWorkloads.length,
+      running: safeWorkloads.filter((item) => item && item.state === "running").length,
+      nodesTotal: safeNodes.length,
+      nodesReady: safeNodes.filter((item) => item && item.available).length,
+      podmanTotal: safeWorkloads.filter((item) => item && item.runtime === "podman").length,
+      lxcTotal: safeWorkloads.filter((item) => item && item.runtime === "lxc").length
+    }), [safeWorkloads, safeNodes]);
+    const hotspots = react_default.useMemo(
+      () => collectHotspots(liveByNode, safeNodes, hotspotSort),
+      [liveByNode, safeNodes, hotspotSort]
+    );
+    async function copySummary() {
+      const summaryText = formatMonitorSummary(snapshot, workloadSummary);
+      if (!summaryText) return;
+      const ok = await copyText(summaryText);
+      if (onToast) onToast(ok ? "宿主监控摘要已复制" : { bad: true, text: "复制失败，请稍后重试" });
+    }
+    return h(SystemMonitorView, {
+      snapshot,
+      loading,
+      refreshing,
+      error,
+      liveRefresh,
+      warmupDone,
+      showPerCore,
+      hotspotSort,
+      workloadSummary,
+      hotspots,
+      hostHistory,
+      activeMinutes,
+      onToggleLive: handleToggleLive,
+      onRefresh: handleManualRefresh,
+      onCopySummary: () => {
+        void copySummary();
+      },
+      onTogglePerCore: () => setShowPerCore((prev) => !prev),
+      onChangeHotspotSort: setHotspotSort,
+      onChangeMinutes,
+      onOpenWorkload,
+      onOpenHostNet
+    });
   }
 
   // src/client/podman.js
@@ -8648,7 +10360,8 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
     }, [snap]);
     const liveByNode = useStats(liveNodeIds);
     const [hostMinutes, setHostMinutes] = react_default.useState(60);
-    const hostHistory = useHostHistory(liveNodeId, hostMinutes);
+    const historyNodeId = liveNodeId || (liveNodeIds[0] || "");
+    const hostHistory = useHostHistory(historyNodeId, hostMinutes);
     const [netEditing, setNetEditing] = react_default.useState("");
     const hostNet = useHostNet();
     const lxcBridges = react_default.useMemo(() => {
@@ -9292,7 +11005,11 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
           { "data-cm-ghead": "", style: { paddingLeft: 0 } },
           "这台机",
           h("div", { "data-cm-grow": "" }),
-          h("span", { "data-cm-hint": "" }, sparkLabel)
+          h("span", { "data-cm-hint": "" }, sparkLabel),
+          h("button", {
+            "data-cm-mon-link": "",
+            onClick: () => setView("monitor")
+          }, "完整监控 →")
         ),
         h(
           "div",
@@ -9960,11 +11677,11 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
         setTab("overview");
       }
     });
-    const pageTabs = view === "capability" ? [] : view === "lxc" ? LXC_TABS : view === "host" ? HOST_TABS : PODMAN_TABS;
-    const pageTab = view === "capability" ? "report" : view === "lxc" ? lxcTab : view === "host" ? hostTab : podmanTab;
+    const pageTabs = view === "capability" || view === "monitor" ? [] : view === "lxc" ? LXC_TABS : view === "host" ? HOST_TABS : PODMAN_TABS;
+    const pageTab = view === "capability" ? "report" : view === "monitor" ? "overview" : view === "lxc" ? lxcTab : view === "host" ? hostTab : podmanTab;
     const setPageTab = view === "lxc" ? setLxcTab : view === "host" ? setHostTab : setPodmanTab;
     function subTabBar() {
-      if (view === "activity" || view === "capability") return null;
+      if (view === "activity" || view === "capability" || view === "monitor") return null;
       return h(
         "div",
         { "data-cm-tabs": "", "data-cm-subtabs": "" },
@@ -10008,10 +11725,31 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
           }
         });
       }
+    } else if (view === "monitor") {
+      bodyPane = h(SystemMonitorPane, {
+        nodes,
+        workloads: containers,
+        liveByNode,
+        hostHistory,
+        hostMinutes,
+        onChangeMinutes: setHostMinutes,
+        onOpenWorkload: (nodeId, ref, kind) => {
+          setView(kind === "lxc" ? "lxc" : "podman");
+          if (kind === "lxc") setLxcTab("containers");
+          else setPodmanTab("containers");
+          setSelected({ node: nodeId, ref });
+          setTab("overview");
+        },
+        onOpenHostNet: (subTab) => {
+          setView("host");
+          setHostTab(subTab || "interfaces");
+        },
+        onToast: setToast
+      });
     } else if (view === "capability") {
       bodyPane = h(CapabilityPane, { nodes, onToast: setToast });
     } else if (view === "host") {
-      bodyPane = pageTab === "interfaces" ? h(HostInterfacesView, { hostNet, busy, run, editing: netEditing, onEdit: setNetEditing }) : pageTab === "routes" ? h(HostRoutesView, { hostNet }) : pageTab === "dns" ? h(HostDnsView, { hostNet, busy, run }) : pageTab === "firewall" ? h(FirewallPane, {}) : h(DiagnosePane, {});
+      bodyPane = pageTab === "interfaces" ? h(HostInterfacesView, { hostNet, busy, run, editing: netEditing, onEdit: setNetEditing }) : pageTab === "routes" ? h(HostRoutesView, { hostNet }) : pageTab === "dns" ? h(HostDnsView, { hostNet, busy, run }) : pageTab === "firewall" ? h(FirewallPane, { onToast: setToast }) : h(DiagnosePane, {});
     } else {
       bodyPane = h(ActivityPane, {});
     }

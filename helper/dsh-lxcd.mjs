@@ -520,15 +520,43 @@ function sampleUsage(name) {
     }
   }
   let cpuUsec = 0
+  let cpuThrottledCount = 0
+  let cpuThrottledUsec = 0
   for (const line of read('cpu.stat').split('\n')) {
     const [key, value] = line.trim().split(/\s+/)
     if (key === 'usage_usec') cpuUsec = Number(value) || 0
+    else if (key === 'nr_throttled') cpuThrottledCount = Number(value) || 0
+    else if (key === 'throttled_usec') cpuThrottledUsec = Number(value) || 0
+  }
+  let oomKills = 0
+  let memHighEvents = 0
+  for (const line of read('memory.events').split('\n')) {
+    const [key, value] = line.trim().split(/\s+/)
+    if (key === 'oom_kill') oomKills = Number(value) || 0
+    else if (key === 'high') memHighEvents = Number(value) || 0
+  }
+  let ioReadBytes = 0
+  let ioWriteBytes = 0
+  for (const line of read('io.stat').split('\n')) {
+    const parts = line.trim().split(/\s+/)
+    if (parts.length < 2 || !/^\d+:\d+$/.test(parts[0])) continue
+    for (const token of parts.slice(1)) {
+      const [key, val] = token.split('=')
+      if (key === 'rbytes') ioReadBytes += Number(val) || 0
+      else if (key === 'wbytes') ioWriteBytes += Number(val) || 0
+    }
   }
   const memMaxRaw = read('memory.max')
   return {
     cpuUsec,
+    cpuThrottledCount,
+    cpuThrottledUsec,
     memUsed: Number(read('memory.current')) || 0,
     memLimit: memMaxRaw === 'max' ? 0 : (Number(memMaxRaw) || 0),
+    oomKills,
+    memHighEvents,
+    ioReadBytes,
+    ioWriteBytes,
     pids: Number(read('pids.current')) || 0,
   }
 }
@@ -789,6 +817,12 @@ async function statsAll() {
       // cgroup v2 不按容器统计网络与块设备吞吐，宁可不报也不编
       netIo: '',
       blockIo: '',
+      ioReadBytes: after.ioReadBytes,
+      ioWriteBytes: after.ioWriteBytes,
+      oomKills: after.oomKills,
+      memHighEvents: after.memHighEvents,
+      cpuThrottledCount: after.cpuThrottledCount,
+      cpuThrottledUsec: after.cpuThrottledUsec,
       pids: after.pids,
     })
   }

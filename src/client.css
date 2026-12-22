@@ -822,6 +822,118 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
 [data-cm-big]{animation:cm-tick .6s var(--cm-ease);}
 @keyframes cm-tick{from{opacity:.35;}to{opacity:1;}}
 
+/* ── 系统监控页：沿用 Obsidian Glass 令牌与 Bento 材质 ── */
+[data-cm-mon]{display:flex;flex-direction:column;gap:var(--cm-s4);min-height:0;}
+[data-cm-mon-head]{margin-bottom:0;}
+[data-cm-mon] [data-cm-card]{margin-bottom:0;}
+[data-cm-mon-kpis]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--cm-s3);}
+[data-cm-mon-trends]{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--cm-s3);margin-top:var(--cm-s2);}
+[data-cm-mon-grid]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--cm-s4);align-items:start;}
+[data-cm-mon-link]{border:0;background:transparent;color:var(--cm-accent);cursor:pointer;
+  font-family:inherit;font-size:var(--cm-f-xs);font-weight:500;padding:1px 4px;border-radius:var(--cm-r-xs);
+  transition:background-color var(--cm-fast) var(--cm-ease);}
+[data-cm-mon-link]:hover{background:var(--cm-accent-soft);}
+[data-cm-mon-swap]{margin-top:var(--cm-s2);padding-top:var(--cm-s2);border-top:1px solid var(--cm-line-soft);
+  font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;}
+[data-cm-mon-psistate][data-tone='on']{color:var(--cm-ok);}
+[data-cm-mon-psistate][data-tone='warn']{color:var(--cm-warn-text);}
+[data-cm-mon-psistate][data-tone='bad']{color:var(--cm-danger);}
+[data-cm-mon-psistate][data-tone='off']{color:var(--cm-text-dim);}
+[data-cm-mon-psilist]{display:flex;flex-direction:column;gap:3px;margin-top:var(--cm-s2);}
+[data-cm-mon-psirow]{display:flex;align-items:center;justify-content:space-between;gap:var(--cm-s2);
+  font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;}
+[data-cm-mon-psilabel]{color:var(--cm-text-dim);}
+[data-cm-mon-psival]{color:var(--cm-text-2);}
+[data-cm-mon-cores]{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:var(--cm-s2);margin-top:var(--cm-s2);}
+[data-cm-mon-core]{border:var(--cm-hairline);border-radius:var(--cm-r-sm);background:var(--cm-layer-2);
+  padding:var(--cm-s2);font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;}
+[data-cm-mon-list]{display:flex;flex-direction:column;gap:var(--cm-s2);margin-top:var(--cm-s2);}
+[data-cm-mon-diskrow]{padding:var(--cm-s2) 0;border-top:1px solid var(--cm-line-soft);}
+[data-cm-mon-diskrow]:first-child{border-top:0;padding-top:0;}
+[data-cm-mon-kblock]{display:flex;flex-direction:column;gap:4px;}
+[data-cm-mon-krow]{display:flex;align-items:center;gap:var(--cm-s2);padding:5px 0;
+  border-top:1px solid var(--cm-line-soft);font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;}
+[data-cm-mon-krow]:first-child{border-top:0;padding-top:0;}
+[data-cm-mon-errlist]{display:flex;flex-direction:column;margin-top:var(--cm-s2);padding:var(--cm-s2);
+  border:var(--cm-hairline);border-radius:var(--cm-r-sm);background:var(--cm-layer-2);}
+[data-cm-mon-alert]{font-size:var(--cm-f-xs);padding:0 6px;border-radius:var(--cm-r-xs);white-space:nowrap;font-weight:500;}
+[data-cm-mon-alert][data-tone='bad']{color:var(--cm-danger);background:var(--cm-danger-soft);border:1px solid var(--cm-danger-line);}
+[data-cm-mon-alert][data-tone='warn']{color:var(--cm-warn-text);background:var(--cm-warn-soft);border:1px solid var(--cm-warn-line);}
+[data-cm-mon-mount]{font-weight:600;color:var(--cm-text);word-break:break-all;}
+[data-cm-mon-role]{font-size:var(--cm-f-xs);padding:0 6px;border-radius:var(--cm-r-xs);
+  color:var(--cm-accent);background:var(--cm-accent-soft);border:1px solid var(--cm-accent-line);white-space:nowrap;}
+[data-cm-mon-meta]{font-size:var(--cm-f-xs);margin-top:2px;font-variant-numeric:tabular-nums;word-break:break-word;}
+[data-cm-mon-sub]{margin-top:var(--cm-s3);padding-top:var(--cm-s3);border-top:1px solid var(--cm-line-soft);}
+[data-cm-mon-iorow]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;padding:4px 0;
+  font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;}
+[data-cm-mon-hotrow]{width:100%;text-align:left;border:var(--cm-hairline);border-radius:var(--cm-r-sm);
+  background:var(--cm-layer-2);color:inherit;padding:var(--cm-s2) var(--cm-s3);cursor:pointer;font-family:inherit;
+  font-size:var(--cm-f-sm);transition:background-color var(--cm-fast) var(--cm-ease),border-color var(--cm-fast) var(--cm-ease);}
+[data-cm-mon-hotrow]:hover{background:var(--cm-surface-hover);border-color:var(--cm-line-strong);}
+[data-cm-mon-hotmain]{display:flex;flex-direction:column;gap:4px;}
+[data-cm-mon-thermrow]{display:flex;align-items:center;gap:var(--cm-s2);padding:6px 0;
+  border-top:1px solid var(--cm-line-soft);font-size:var(--cm-f-sm);font-variant-numeric:tabular-nums;}
+[data-cm-mon-thermrow]:first-child{border-top:0;padding-top:0;}
+[data-cm-mon-temp]{font-weight:600;}
+[data-cm-mon-temp][data-tone='on']{color:var(--cm-ok);}
+[data-cm-mon-temp][data-tone='warn']{color:var(--cm-warn-text);}
+[data-cm-mon-temp][data-tone='bad']{color:var(--cm-danger);}
+@media (max-width:1100px){
+  [data-cm-mon-kpis]{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:900px){
+  [data-cm-mon-grid]{grid-template-columns:1fr;}
+}
+@media (max-width:600px){
+  [data-cm-mon-kpis],[data-cm-mon-grid],[data-cm-mon-trends]{grid-template-columns:1fr;}
+}
+@container (max-width:700px){
+  [data-cm-mon-kpis],[data-cm-mon-grid]{grid-template-columns:1fr;}
+}
+
+/* ── nftables 防火墙只读视图 ── */
+[data-cm-fw]{display:flex;flex-direction:column;gap:var(--cm-s3);min-height:0;}
+[data-cm-fw] [data-cm-card]{margin-bottom:0;}
+[data-cm-fw-policies]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;margin-top:var(--cm-s2);}
+[data-cm-fw-policy]{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:var(--cm-r-xs);
+  border:var(--cm-hairline);background:var(--cm-layer-2);font-size:var(--cm-f-xs);color:var(--cm-text-2);white-space:nowrap;}
+[data-cm-fw-policy][data-tone='warn']{border-color:var(--cm-warn-line);background:var(--cm-warn-soft);color:var(--cm-warn-text);}
+[data-cm-fw-toolbar]{display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;margin-top:var(--cm-s3);}
+[data-cm-fw-search]{flex:1 1 220px;min-width:160px;}
+[data-cm-fw-hits]{display:flex;flex-direction:column;gap:6px;margin-top:var(--cm-s2);}
+[data-cm-fw-hitrow]{width:100%;text-align:left;cursor:pointer;font-family:inherit;color:inherit;
+  padding:6px var(--cm-s3);border:var(--cm-hairline);border-radius:var(--cm-r-sm);background:var(--cm-layer-2);
+  display:flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;
+  transition:background-color var(--cm-fast) var(--cm-ease),border-color var(--cm-fast) var(--cm-ease);}
+[data-cm-fw-hitrow]:hover{background:var(--cm-surface-hover);border-color:var(--cm-line-strong);}
+[data-cm-fw-tables]{display:flex;flex-direction:column;gap:var(--cm-s2);}
+[data-cm-fw-table]{margin-bottom:0;}
+[data-cm-fw-summary]{display:inline-flex;align-items:center;gap:var(--cm-s2);flex-wrap:wrap;width:calc(100% - 18px);vertical-align:middle;}
+[data-cm-fw-owner]{font-size:var(--cm-f-xs);padding:0 6px;border-radius:var(--cm-r-xs);white-space:nowrap;
+  border:1px solid var(--cm-line-soft);background:var(--cm-layer-2);color:var(--cm-text-2);}
+[data-cm-fw-owner][data-owner='container']{color:var(--cm-accent);background:var(--cm-accent-soft);border-color:var(--cm-accent-line);}
+[data-cm-fw-owner][data-owner='other']{color:var(--cm-warn-text);background:var(--cm-warn-soft);border-color:var(--cm-warn-line);}
+[data-cm-fw-tbody]{display:flex;flex-direction:column;gap:var(--cm-s2);margin-top:var(--cm-s2);}
+[data-cm-fw-chain]{border:var(--cm-hairline);border-radius:var(--cm-r-sm);background:var(--cm-layer-2);padding:var(--cm-s2) var(--cm-s3);}
+[data-cm-fw-chead]{margin-bottom:var(--cm-s2);}
+[data-cm-fw-rules]{display:flex;flex-direction:column;gap:4px;}
+[data-cm-fw-rule]{display:flex;align-items:baseline;gap:var(--cm-s2);padding:4px 0;
+  border-top:1px solid var(--cm-line-soft);font-size:var(--cm-f-xs);font-variant-numeric:tabular-nums;}
+[data-cm-fw-rule]:first-child{border-top:0;padding-top:0;}
+[data-cm-fw-ruletext]{flex:1 1 auto;min-width:0;word-break:break-word;font-size:var(--cm-f-xs);color:var(--cm-text-2);line-height:1.5;}
+[data-cm-fw-counter]{flex:none;font-size:var(--cm-f-xs);color:var(--cm-text-dim);white-space:nowrap;}
+[data-cm-fw-verdict]{flex:none;font-family:var(--cm-mono);font-size:var(--cm-f-xs);padding:0 6px;border-radius:var(--cm-r-xs);
+  border:1px solid var(--cm-line-soft);background:var(--cm-layer-2);color:var(--cm-text-2);white-space:nowrap;}
+[data-cm-fw-verdict][data-tone='on']{color:var(--cm-ok);background:var(--cm-ok-soft);border-color:var(--cm-ok-line);}
+[data-cm-fw-verdict][data-tone='warn']{color:var(--cm-warn-text);background:var(--cm-warn-soft);border-color:var(--cm-warn-line);}
+[data-cm-fw-verdict][data-tone='bad']{color:var(--cm-danger);background:var(--cm-danger-soft);border-color:var(--cm-danger-line);}
+[data-cm-fw-verdict][data-tone='accent']{color:var(--cm-accent);background:var(--cm-accent-soft);border-color:var(--cm-accent-line);}
+[data-cm-fw-sets]{display:flex;flex-direction:column;gap:var(--cm-s1);}
+[data-cm-fw-setelems]{display:flex;flex-wrap:wrap;gap:4px;margin-top:var(--cm-s2);}
+@media (max-width:600px){
+  [data-cm-fw-rule]{flex-wrap:wrap;}
+}
+
 /* ── 尊重系统的降低动效偏好 ── */
 @media (prefers-reduced-motion:reduce){
   [data-cm-page] *,[data-cm-page] *::before,[data-cm-page] *::after{

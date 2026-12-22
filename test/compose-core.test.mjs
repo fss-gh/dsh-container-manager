@@ -100,12 +100,13 @@ test('discoverProjects：根目录没配 / 不存在 分别给出明确 problem'
 
 test('discoverProjects：两个目录 sanitize 后撞名要报冲突而不是悄悄覆盖', () => {
   const root = tempRoot()
-  writeCompose(join(root, 'Foo'), 'docker-compose.yml', SAMPLE)
-  writeCompose(join(root, 'foo'), 'docker-compose.yml', SAMPLE)
+  // 用不同目录名测撞名；`Foo`/`foo` 在大小写不敏感的 Windows 上会成为同一个目录。
+  writeCompose(join(root, 'my.app'), 'docker-compose.yml', SAMPLE)
+  writeCompose(join(root, 'my-app'), 'docker-compose.yml', SAMPLE)
   const result = discoverProjects(root)
   assert.equal(result.projects.length, 1)
   assert.equal(result.conflicts.length, 1)
-  assert.equal(result.conflicts[0].projectName, 'foo')
+  assert.equal(result.conflicts[0].projectName, 'my-app')
 })
 
 test('parseCompose：正常文件能拿到服务与原文', () => {

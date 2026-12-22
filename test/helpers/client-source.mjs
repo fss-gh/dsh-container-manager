@@ -8,7 +8,7 @@ export function readClientFiles() {
   return readdirSync(CLIENT_DIR)
     .filter(name => name.endsWith('.js'))
     .sort()
-    .map(name => ({ name, code: readFileSync(join(CLIENT_DIR, name), 'utf8') }))
+    .map(name => ({ name, code: readFileSync(join(CLIENT_DIR, name), 'utf8').replace(/\r\n/g, '\n') }))
 }
 
 export function readClientSource() {

@@ -38,6 +38,7 @@ const { createMetricsStore, createSampler } = await import('../lib/metrics.js')
 const { createNodeRegistry } = await import('../lib/nodes.js')
 const { createPendingStore } = await import('../lib/pending.js')
 const { createPlanner } = await import('../lib/plan.js')
+const { createHostTelemetryCollector } = await import('../lib/telemetry/collector.js')
 const { createTerminalService } = await import('../lib/terminal.js')
 const { createTrashStore } = await import('../lib/trash.js')
 
@@ -50,19 +51,20 @@ const dataPaths = paths()
 const audit = createAudit({ file: dataPaths.audit, keepLines: configStore.get().auditKeepLines })
 const pendings = createPendingStore({ file: dataPaths.pending, ttlSeconds: configStore.get().confirmTtlSeconds })
 const helperHint = () => 'sudo bash ' + INSTALL_SCRIPT
-const registry = createNodeRegistry(configStore, { helperHint, lxc: { helperHint } })
-const compose = createComposeService({ configStore, registry, audit })
-const jobs = createJobStore({ file: dataPaths.jobs, maxRunning: configStore.get().jobsMaxRunning })
-const capabilities = createCapabilityProbe()
-const planner = createPlanner({ registry, compose })
-const files = createFileService({ registry })
-const trash = createTrashStore({ file: dataPaths.trash })
 const metrics = createMetricsStore({
   file: dataPaths.metrics,
   intervalSeconds: configStore.get().metrics.intervalSeconds,
   keepDays: configStore.get().metrics.keepDays,
   maxBytes: configStore.get().metrics.maxBytes,
 })
+const telemetry = createHostTelemetryCollector({ configStore, metrics, dataPaths })
+const registry = createNodeRegistry(configStore, { helperHint, lxc: { helperHint }, telemetry })
+const compose = createComposeService({ configStore, registry, audit })
+const jobs = createJobStore({ file: dataPaths.jobs, maxRunning: configStore.get().jobsMaxRunning })
+const capabilities = createCapabilityProbe()
+const planner = createPlanner({ registry, compose })
+const files = createFileService({ registry })
+const trash = createTrashStore({ file: dataPaths.trash })
 const actions = createActions({ registry, configStore, pendings, audit, compose, planner, jobs, files, trash })
 const alerter = createAlerter({
   configStore,
@@ -82,6 +84,7 @@ const api = createApi({
   jobs,
   capabilities,
   metrics,
+  telemetry,
   files,
   trash,
   alerts: alerter,

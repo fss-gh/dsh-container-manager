@@ -25,7 +25,7 @@
     "x-display": [
       {
         "title": "dsh-container-manager",
-        "description": "左侧「容器」主面板（Podman/LXC/Compose/Pod/Quadlet/终端）+ 36 个工具；危险操作走面板确认"
+        "description": "左侧「容器」主面板（Podman/LXC/系统监控/Compose/Pod/Quadlet/终端）+ 37 个工具；危险操作走面板确认"
       }
     ]
   }

@@ -40,10 +40,11 @@ const baseHeaders = () => ({
   'x-cm-principal': 'panel',
 })
 
-export async function jget(path) {
+export async function jget(path, options = {}) {
   const res = await fetch(API + path, {
     credentials: 'same-origin',
     headers: baseHeaders(),
+    ...(options && options.signal ? { signal: options.signal } : {}),
   })
   const body = await res.json().catch(() => ({}))
   if (!res.ok || body.ok === false) {

@@ -33,6 +33,14 @@ export const GLYPHS = {
   disk: [['path', { d: 'M22 12H2' }],
     ['path', { d: 'M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z' }],
     ['path', { d: 'M6 16h.01M10 16h.01' }]],
+  gauge: [['path', { d: 'm12 14 4-4' }],
+    ['path', { d: 'M3.34 19a10 10 0 1 1 17.32 0' }]],
+  network: [['rect', { x: 16, y: 16, width: 6, height: 6, rx: 1 }],
+    ['rect', { x: 2, y: 16, width: 6, height: 6, rx: 1 }],
+    ['rect', { x: 9, y: 2, width: 6, height: 6, rx: 1 }],
+    ['path', { d: 'M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3' }],
+    ['path', { d: 'M12 12V8' }]],
+  thermometer: [['path', { d: 'M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z' }]],
 }
 
 export function Glyph({ name, size }) {
@@ -380,6 +388,7 @@ export function field(label, input) {
 export const VIEWS = [
   ['podman', 'Podman'],
   ['lxc', 'LXC'],
+  ['monitor', '系统监控'],
   ['host', '宿主网络'],
   ['capability', '体检'],
   ['activity', '活动'],

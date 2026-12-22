@@ -50,7 +50,8 @@
     "prepack": "npm run check:client"
   },
   "os": [
-    "linux"
+    "linux",
+    "win32"
   ],
   "license": "MIT",
   "keywords": [

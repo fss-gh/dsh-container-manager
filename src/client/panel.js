@@ -4,6 +4,7 @@ import { stateTone, containerTone, exitCodeHint, exitCodeShort, stateLabel, cont
 import { Dot, Glyph, DataTile, InfoCell, kv, PaneBoundary, useStats, useHostHistory, HostSpark, RowBars, Meter, TabContent, useHostNet, planBlock, VIEWS, PODMAN_TABS, LXC_TABS, HOST_TABS } from './ui.js'
 import { HostInterfacesView, HostRoutesView, FirewallPane, DiagnosePane, HostDnsView } from './host-net.js'
 import { CapabilityPane, ActivityPane, TerminalPane } from './ops.js'
+import { SystemMonitorPane } from './system-monitor.js'
 import { SecretsPane, PodsPane, QuadletPane, ProjectsPane, ImagesPane, VolumesPane } from './podman.js'
 import { LxcCloneCard, LxcImagesPane, LxcStoragePane, LxcBackupPane } from './lxc.js'
 import { LimitsCard, ContainerMore, LogsPane, PodmanConfigPane, LxcConfigShell, ContainerDiagnosePane, ContainerFilesPane } from './container-config.js'
@@ -51,7 +52,8 @@ export function Panel() {
   const liveByNode = useStats(liveNodeIds)
   // 宿主负载的历史窗口：服务端 30 秒一个点，这里只挑要看的跨度。
   const [hostMinutes, setHostMinutes] = React.useState(60)
-  const hostHistory = useHostHistory(liveNodeId, hostMinutes)
+  const historyNodeId = liveNodeId || (liveNodeIds[0] || '')
+  const hostHistory = useHostHistory(historyNodeId, hostMinutes)
   const [netEditing, setNetEditing] = React.useState('')
   const hostNet = useHostNet()
 
@@ -664,7 +666,11 @@ export function Panel() {
       h('div', { 'data-cm-ghead': '', style: { paddingLeft: 0 } },
         '这台机',
         h('div', { 'data-cm-grow': '' }),
-        h('span', { 'data-cm-hint': '' }, sparkLabel)),
+        h('span', { 'data-cm-hint': '' }, sparkLabel),
+        h('button', {
+          'data-cm-mon-link': '',
+          onClick: () => setView('monitor'),
+        }, '完整监控 →')),
       h('div', { 'data-cm-bento': '' },
         h('div', { key: 'load', 'data-cm-tile': '' },
           h('div', { 'data-cm-tilehead': '' },
@@ -1214,13 +1220,13 @@ export function Panel() {
   })
 
 
-  // 每页自己的一排子 tab：Podman 五格、LXC 四格、宿主网络五格、活动没有。
-  const pageTabs = view === 'capability' ? [] : view === 'lxc' ? LXC_TABS : view === 'host' ? HOST_TABS : PODMAN_TABS
-  const pageTab = view === 'capability' ? 'report' : view === 'lxc' ? lxcTab : view === 'host' ? hostTab : podmanTab
+  // 每页自己的一排子 tab：Podman / LXC / 宿主网络有子页；监控、体检、活动是单页。
+  const pageTabs = (view === 'capability' || view === 'monitor') ? [] : view === 'lxc' ? LXC_TABS : view === 'host' ? HOST_TABS : PODMAN_TABS
+  const pageTab = view === 'capability' ? 'report' : view === 'monitor' ? 'overview' : view === 'lxc' ? lxcTab : view === 'host' ? hostTab : podmanTab
   const setPageTab = view === 'lxc' ? setLxcTab : view === 'host' ? setHostTab : setPodmanTab
 
   function subTabBar() {
-    if (view === 'activity' || view === 'capability') return null
+    if (view === 'activity' || view === 'capability' || view === 'monitor') return null
     return h('div', { 'data-cm-tabs': '', 'data-cm-subtabs': '' },
       ...pageTabs.map(entry => h('button', {
         key: entry[0],
@@ -1254,13 +1260,34 @@ export function Panel() {
         onPending: () => { load(false) },
       })
     }
+  } else if (view === 'monitor') {
+    bodyPane = h(SystemMonitorPane, {
+      nodes,
+      workloads: containers,
+      liveByNode,
+      hostHistory,
+      hostMinutes,
+      onChangeMinutes: setHostMinutes,
+      onOpenWorkload: (nodeId, ref, kind) => {
+        setView(kind === 'lxc' ? 'lxc' : 'podman')
+        if (kind === 'lxc') setLxcTab('containers')
+        else setPodmanTab('containers')
+        setSelected({ node: nodeId, ref })
+        setTab('overview')
+      },
+      onOpenHostNet: (subTab) => {
+        setView('host')
+        setHostTab(subTab || 'interfaces')
+      },
+      onToast: setToast,
+    })
   } else if (view === 'capability') {
     bodyPane = h(CapabilityPane, { nodes, onToast: setToast })
   } else if (view === 'host') {
     bodyPane = pageTab === 'interfaces' ? h(HostInterfacesView, { hostNet, busy, run, editing: netEditing, onEdit: setNetEditing })
       : pageTab === 'routes' ? h(HostRoutesView, { hostNet })
       : pageTab === 'dns' ? h(HostDnsView, { hostNet, busy, run })
-      : pageTab === 'firewall' ? h(FirewallPane, {})
+      : pageTab === 'firewall' ? h(FirewallPane, { onToast: setToast })
       : h(DiagnosePane, {})
   } else {
     bodyPane = h(ActivityPane, {})

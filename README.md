@@ -17,8 +17,8 @@
 
 | 半边 | 位置 | 干什么 |
 | --- | --- | --- |
-| 浏览器 | `client.js` | 左侧主面板「容器」：项目 / 容器 / 镜像 / 卷 / 网络五段 + 内嵌终端 + 待确认抽屉 |
-| 主机 | `lib/` | 36 个 AI 工具 + 一段系统提示词 + `/api/container-manager` REST + WebSocket 终端 |
+| 浏览器 | `client.js` | 左侧主面板「容器」：Podman / LXC / 系统监控 / 宿主网络 / 体检 / 活动 + 内嵌终端 + 待确认抽屉 |
+| 主机 | `lib/` | 37 个 AI 工具 + 一段系统提示词 + `/api/container-manager` REST + WebSocket 终端 |
 | compose | `lib/compose/` | 发现项目、解析 YAML、算状态、改端口、调 podman-compose |
 | 提权小助手 | `helper/` | `dsh-lxcd` root 服务，LXC 的全部真实操作由它执行 |
 | 前端依赖 | `vendor/` | xterm.js 5.5.0 / addon-fit 0.10.0 / yaml 2.9.1，全部 vendored，不联网 |
@@ -106,9 +106,11 @@ podman-compose 不用你自己装：第一次 `up` 时插件检查运行时，�
 
 ## 面板能干什么
 
-顶部五段导航：**Podman** / **LXC** / **宿主网络** / **体检** / **活动**。两套运行时各占一页，互不混排 ——
+顶部六段导航：**Podman** / **LXC** / **系统监控** / **宿主网络** / **体检** / **活动**。两套运行时各占一页，互不混排 ——
 在 Podman 页只看得见 Podman 的节点和容器，LXC 页同理，两页的「镜像」也是各自的东西。
 每页有自己的子 tab，切页回来位置还在。默认落在 Podman 页的「容器」。
+
+「系统监控」直接读取 Linux `/proc` 与 `/sys` 内核接口（不 fork `df`/`top`/`sensors`）：展示 CPU 分态（user/sys/iowait/steal）与逐核分布、内存与 Swap、内核压力 PSI（`/proc/pressure/{cpu,memory,io}`）、按 `/proc/self/mountinfo` 规划并标注容器目录角色的持久化挂载盘（带 D 状态挂起冷却防卡死）、块设备实时 IO（`/proc/diskstats`）、容器宿主内核容量（`conntrack` 水位、`file-nr`、`ip_forward`）与主网卡聚合吞吐/异常丢包提醒（不重复罗列单口明细，一键跳转「宿主网络 → 网卡 / 防火墙」），并与本插件已采样的容器热点（含 LXC cgroup v2 OOM/限流信号）及历史趋势联动；也可一键复制纯文本诊断摘要。
 
 「体检」是独立一页：它探的是**这台机能不能做某件事**（subuid / uidmap / 存储驱动 / cgroup /
 linger / pasta / skopeo / LXC 后端），跟哪个运行时归属无关，挂在某一页底下会让人以为只管那一边。
@@ -265,7 +267,7 @@ LXC 用 `-B loop` 后备存储，每个容器一个稀疏 `.img` 文件，面板
 - **网卡**：物理口与连接列表、收发流量，能改 NetworkManager 连接的 DNS / 静态 IP / 启停
 - **路由**：路由表、邻居表
 - **DNS**：系统 DNS 与 per-link 的配置
-- **防火墙**：nftables 表链骨架（这台机是纯 nftables，没有 ufw/firewalld）
+- **防火墙**：nftables 只读视图——一屏展示入站 / 转发 / 出站默认策略与近期拦截命中，按宿主 / 容器 / 托管分组折叠规则表（自动折起空链），支持关键词检索与复制 / 下载 `.nft`
 - **诊断**：ping 指定目标
 
 改宿主网络会挂起，并提示会断一下网。
@@ -335,7 +337,7 @@ DHCP 保留地址、按 MAC 写的防火墙规则、以及需要识别同一块�
 
 ---
 
-## 36 个 AI 工具
+## 37 个 AI 工具
 
 | 工具 | 性质 | 说明 |
 | --- | --- | --- |
@@ -344,6 +346,7 @@ DHCP 保留地址、按 MAC 写的防火墙规则、以及需要识别同一块�
 | `container_inspect` | 只读 | 详情（环境变量只给键名，不给值） |
 | `container_logs` | 只读 | 尾部日志，上限 2000 行 / 1MB |
 | `container_stats` | 只读 | 实时 CPU / 内存 / PIDs + 宿主负载 |
+| `host_monitor` | 只读 | 宿主机内核监控快照：CPU 分态、PSI 压力、多挂载盘与容器目录归属、块 IO、网卡吞吐与温度 |
 | `container_action` | 危险看动作 | start/stop/restart/pause/unpause 直行；**delete 挂起** |
 | `container_create` | 写 | Podman `podman run -d`（打 `dsh-cm=1` 标签）或 LXC `lxc-create -t download` + 启动 |
 | `container_limits` | 写 | Podman 内存/CPU，走 `podman update`，**直接执行**；假成功会报错 |
@@ -578,10 +581,13 @@ lib/
   nodes.js       节点注册表，把多节点结果摊平
   config.js      配置读写（原子写、0600）
   audit.js       审计 JSONL
-  tools.js       36 个 AI 工具
+  tools.js       37 个 AI 工具
   static.js      /static/* 只服务 vendor/ 下的白名单
   ws.js          手搓的 RFC 6455 服务端（不引 ws 依赖）
   terminal.js    容器终端：升级 → pty → 双向管道
+  telemetry/
+    parsers.js   基于 Linux 内核文档的纯函数指标解析层（/proc、/sys、PSI、cgroup v2、mountinfo、diskstats）
+    collector.js 弹性宿主遥测采集器（单调时钟基线、单飞合并、D 状态挂起冷却、ProcSubset 兜底）
   compose/
     discover.js  扫一级子目录找 compose 文件
     parse.js     YAML → 中间结构，坏行报「第 N 行第 M 列」
@@ -597,7 +603,7 @@ lib/
   drivers/
     podman.js    本机 / ssh Podman
     lxc.js       经 root helper 的 unix socket
-src/client/             浏览器半 ESM 模块源码（runtime / format / ui / panel / podman / lxc / host-net / ops / forms / container-config）
+src/client/             浏览器半 ESM 模块源码（runtime / format / ui / panel / system-monitor / podman / lxc / host-net / ops / forms / container-config）
 src/client.css          面板样式源文件
 src/client-messages.json 界面英文文案映射
 client.js               构建产物（由 esbuild 打包生成，经 npm run build:client 更新）

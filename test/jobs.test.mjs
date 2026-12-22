@@ -6,6 +6,8 @@ import { join } from 'node:path'
 
 import { createJobStore } from '../lib/jobs.js'
 
+const node = process.execPath
+
 function tempFile() {
   return join(mkdtempSync(join(tmpdir(), 'cm-jobs-')), 'jobs.json')
 }
@@ -25,7 +27,7 @@ function waitFor(store, id, status, timeoutMs = 8000) {
 
 test('跑完的命令是 done，尾部输出按行收着', async () => {
   const store = createJobStore({ file: tempFile() })
-  const job = store.enqueue({ kind: 'test', label: '回声', command: '/bin/sh', args: ['-c', 'echo one; echo two'] })
+  const job = store.enqueue({ kind: 'test', label: '回声', command: node, args: ['-e', 'console.log("one"); console.log("two")'] })
   // 入队可能立刻开跑，所以这里只断言「还没结束」
   assert.ok(['queued', 'running'].includes(job.status), '入队后应该是排队或运行中，实际 ' + job.status)
   const done = await waitFor(store, job.id, 'done')
@@ -36,7 +38,7 @@ test('跑完的命令是 done，尾部输出按行收着', async () => {
 
 test('非零退出码是 failed，stderr 带 ! 前缀', async () => {
   const store = createJobStore({ file: tempFile() })
-  const job = store.enqueue({ kind: 'test', label: '失败', command: '/bin/sh', args: ['-c', 'echo boom >&2; exit 3'] })
+  const job = store.enqueue({ kind: 'test', label: '失败', command: node, args: ['-e', 'console.error("boom"); process.exit(3)'] })
   const failed = await waitFor(store, job.id, 'failed')
   assert.match(String(failed.error), /退出码 3/)
   assert.deepEqual(failed.tail, ['! boom'])
@@ -45,8 +47,8 @@ test('非零退出码是 failed，stderr 带 ! 前缀', async () => {
 
 test('排队中的任务可以取消，且不会被执行', async () => {
   const store = createJobStore({ file: tempFile(), maxRunning: 1 })
-  const blocker = store.enqueue({ kind: 'test', label: '占位', command: '/bin/sh', args: ['-c', 'sleep 1'] })
-  const queued = store.enqueue({ kind: 'test', label: '排队', command: '/bin/sh', args: ['-c', 'echo never > /tmp/cm-never'] })
+  const blocker = store.enqueue({ kind: 'test', label: '占位', command: node, args: ['-e', 'setTimeout(() => {}, 1000)'] })
+  const queued = store.enqueue({ kind: 'test', label: '排队', command: node, args: ['-e', 'console.log("never")'] })
   assert.equal(store.get(queued.id).status, 'queued')
   store.cancel(queued.id, 'tester')
   const cancelled = store.get(queued.id)
@@ -60,8 +62,8 @@ test('排队中的任务可以取消，且不会被执行', async () => {
 
 test('并发上限真的生效', async () => {
   const store = createJobStore({ file: tempFile(), maxRunning: 1 })
-  const first = store.enqueue({ kind: 'test', label: 'A', command: '/bin/sh', args: ['-c', 'sleep 0.6'] })
-  const second = store.enqueue({ kind: 'test', label: 'B', command: '/bin/sh', args: ['-c', 'sleep 0.1'] })
+  const first = store.enqueue({ kind: 'test', label: 'A', command: node, args: ['-e', 'setTimeout(() => {}, 600)'] })
+  const second = store.enqueue({ kind: 'test', label: 'B', command: node, args: ['-e', 'setTimeout(() => {}, 100)'] })
   await new Promise(resolve => setTimeout(resolve, 200))
   assert.equal(store.get(first.id).status, 'running')
   assert.equal(store.get(second.id).status, 'queued')
@@ -72,7 +74,7 @@ test('并发上限真的生效', async () => {
 test('状态落盘，新实例读得到；running 残留标成 interrupted', async () => {
   const file = tempFile()
   const store = createJobStore({ file })
-  const job = store.enqueue({ kind: 'test', label: '落盘', command: '/bin/sh', args: ['-c', 'echo keep'] })
+  const job = store.enqueue({ kind: 'test', label: '落盘', command: node, args: ['-e', 'console.log("keep")'] })
   await waitFor(store, job.id, 'done')
   const onDisk = JSON.parse(readFileSync(file, 'utf8'))
   assert.equal(onDisk.length, 1)

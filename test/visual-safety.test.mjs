@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const CLIENT = readClientSource()
-const CSS = readFileSync(join(ROOT, 'src/client.css'), 'utf8')
+const CSS = readFileSync(join(ROOT, 'src/client.css'), 'utf8').replace(/\r\n/g, '\n')
 
 function slice(from, to) {
   const start = CLIENT.indexOf(from)

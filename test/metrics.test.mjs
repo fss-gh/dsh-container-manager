@@ -143,3 +143,34 @@ test('采样器能起能停，定时器由外部注入', () => {
   assert.equal(timers.length, 2)
   assert.equal(timers[1].cleared, 1)
 })
+
+test('采样器在首采 cpu.usagePercent 为 null 时不误写入 0%', async () => {
+  const store = createMetricsStore({ file: tempFile() })
+  let tickCount = 0
+  const sampler = createSampler({
+    metrics: store,
+    registry: {
+      nodes: () => [{ id: 'local-podman' }],
+      stats: async () => {
+        tickCount += 1
+        return {
+          ok: true,
+          host: {
+            ok: true,
+            load: { one: 0.4 },
+            memory: { percent: 30, used: 300, total: 1000 },
+            disks: [{ mount: '/', percent: 40 }],
+            cpu: { usagePercent: tickCount === 1 ? null : 0 },
+          },
+          containers: [],
+        }
+      },
+    },
+  })
+
+  const first = await sampler.tick()
+  assert.equal('cpuPercent' in first.host['local-podman'], false)
+
+  const second = await sampler.tick()
+  assert.equal(second.host['local-podman'].cpuPercent, 0)
+})

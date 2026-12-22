@@ -412,9 +412,35 @@ export function diffDraft(baseline, draft) {
   return out
 }
 
-/** 复制到剪贴板：没权限就静默失败，不弹错（用户还能手动选）。 */
-export function copyText(text) {
-  try { navigator.clipboard.writeText(String(text)) } catch { /* 没权限就算了 */ }
+/** 复制纯文本到剪贴板：优先 Clipboard API，非 HTTPS 局域网环境退回离屏 textarea + execCommand，返回是否成功。 */
+export async function copyText(text) {
+  const value = String(text ?? '')
+  if (!value) return false
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(value)
+      return true
+    }
+  } catch {
+    // 非安全上下文或权限受限时走下面兜底
+  }
+  if (typeof document === 'undefined' || !document.body) return false
+  const box = document.createElement('textarea')
+  box.value = value
+  box.setAttribute('readonly', '')
+  box.style.position = 'fixed'
+  box.style.opacity = '0'
+  box.style.pointerEvents = 'none'
+  document.body.appendChild(box)
+  try {
+    box.focus()
+    box.select()
+    return Boolean(document.execCommand && document.execCommand('copy'))
+  } catch {
+    return false
+  } finally {
+    box.remove()
+  }
 }
 
 

@@ -1,7 +1,7 @@
 import React from 'react'
 import { h, jget, jpost } from './runtime.js'
-import { sizeText, linesOf, draftFromConnection, patchFromDraft, downloadText } from './format.js'
-import { Dot, field } from './ui.js'
+import { sizeText, jobClock, linesOf, draftFromConnection, patchFromDraft, downloadText, copyText } from './format.js'
+import { Dot, Glyph, field } from './ui.js'
 
 export function ConnectionEditor({ name, busy, run, onClose }) {
   const [state, setState] = React.useState({ loading: true, error: null, data: null })
@@ -407,46 +407,428 @@ export function ConnectionDnsForm({ connections, busy, run }) {
       }, '改 DNS')))
 }
 
-export function FirewallPane() {
-  const [state, setState] = React.useState({ loading: true, data: null, error: null })
-  const load = React.useCallback(async () => {
-    setState({ loading: true, data: null, error: null })
-    try {
-      const value = await jget('/net/firewall')
-      setState({ loading: false, data: value, error: null })
-    } catch (e) {
-      setState({ loading: false, data: null, error: e && e.message ? e.message : String(e) })
+const NFT_OWNER_LABELS = {
+  host: '宿主',
+  podman: 'Podman',
+  lxc: 'LXC',
+  docker: 'Docker',
+  tailscale: 'Tailscale',
+}
+
+const NFT_HOOK_LABELS = {
+  input: '入站',
+  forward: '转发',
+  output: '出站',
+  prerouting: '路由前',
+  postrouting: '路由后',
+}
+
+function nftOwnerCategory(table) {
+  if (!table) return 'host'
+  if (table.owner === 'podman' || table.owner === 'lxc' || table.owner === 'docker') return 'container'
+  if (table.owner === 'tailscale' || table.managedBy) return 'other'
+  return 'host'
+}
+
+function nftCategoryRank(table) {
+  const cat = nftOwnerCategory(table)
+  if (cat === 'host') return 0
+  if (cat === 'container') return 1
+  return 2
+}
+
+function compactManagedBy(raw) {
+  const cleaned = String(raw || '').replace(/,\s*do not touch!?$/i, '').trim()
+  return cleaned || String(raw || '').trim()
+}
+
+function nftVerdictTone(verdict) {
+  if (verdict === 'drop' || verdict === 'reject') return 'bad'
+  if (verdict === 'dnat' || verdict === 'snat' || verdict === 'masquerade' || verdict === 'redirect' || verdict === 'tproxy') return 'warn'
+  if (verdict === 'jump' || verdict === 'goto' || verdict === 'vmap') return 'accent'
+  if (verdict === 'accept') return 'on'
+  return 'off'
+}
+
+function nftTableKey(table) {
+  return String(table.family || '') + '/' + String(table.name || '')
+}
+
+function filterNftTables(tables, category, query) {
+  const needle = String(query || '').trim().toLowerCase()
+  const out = []
+  for (const table of Array.isArray(tables) ? tables : []) {
+    if (category !== 'all' && nftOwnerCategory(table) !== category) continue
+    const chains = Array.isArray(table.chains) ? table.chains : []
+    const sets = Array.isArray(table.sets) ? table.sets : []
+    const flowtables = Array.isArray(table.flowtables) ? table.flowtables : []
+
+    if (!needle) {
+      out.push({ ...table, chains, sets, flowtables, matchCount: 0 })
+      continue
     }
-  }, [])
-  React.useEffect(() => { load() }, [load])
-  if (state.loading) return h('div', { 'data-cm-card': '' }, h('div', { 'data-cm-dim': '' }, '读 nft 规则中…'))
-  if (state.error) return h('div', { 'data-cm-card': '' }, h('div', { 'data-cm-warn': '' }, state.error))
-  const data = state.data
+
+    const tableMetaHit = (table.family + ' ' + table.name + ' ' + (table.managedBy || '') + ' ' + (NFT_OWNER_LABELS[table.owner] || ''))
+      .toLowerCase()
+      .includes(needle)
+    if (tableMetaHit) {
+      const visibleRuleCount = chains.reduce((sum, chain) => sum + (Array.isArray(chain.rules) ? chain.rules.length : 0), 0)
+      out.push({ ...table, chains, sets, flowtables, matchCount: visibleRuleCount })
+      continue
+    }
+
+    const matchedChains = []
+    let matchCount = 0
+    for (const chain of chains) {
+      const chainHeader = (chain.name + ' ' + (chain.hook || '') + ' ' + (chain.type || '') + ' ' + (chain.priority || '') + ' ' + (chain.policy || '')).toLowerCase()
+      const rules = Array.isArray(chain.rules) ? chain.rules : []
+      if (chainHeader.includes(needle)) {
+        matchedChains.push(chain)
+        matchCount += Math.max(1, rules.length)
+        continue
+      }
+      const matchedRules = rules.filter(rule => (
+        (rule.text || '') + ' ' + (rule.verdict || '') + ' ' + (rule.jumpTarget || '') + ' ' + (rule.comment || '')
+      ).toLowerCase().includes(needle))
+      if (matchedRules.length > 0) {
+        matchedChains.push({ ...chain, rules: matchedRules })
+        matchCount += matchedRules.length
+      }
+    }
+
+    const matchedSets = sets.filter(item =>
+      (item.name + ' ' + (item.type || '') + ' ' + (item.elements || []).join(' ')).toLowerCase().includes(needle),
+    )
+    const matchedFlowtables = flowtables.filter(item =>
+      (item.name + ' ' + (item.hook || '') + ' ' + (item.devices || []).join(' ')).toLowerCase().includes(needle),
+    )
+    matchCount += matchedSets.length + matchedFlowtables.length
+
+    if (matchedChains.length > 0 || matchedSets.length > 0 || matchedFlowtables.length > 0) {
+      out.push({ ...table, chains: matchedChains, sets: matchedSets, flowtables: matchedFlowtables, matchCount })
+    }
+  }
+  return out.sort((left, right) => {
+    const rankDiff = nftCategoryRank(left) - nftCategoryRank(right)
+    if (rankDiff !== 0) return rankDiff
+    const ruleDiff = (right.ruleCount || 0) - (left.ruleCount || 0)
+    return ruleDiff !== 0 ? ruleDiff : nftTableKey(left).localeCompare(nftTableKey(right))
+  })
+}
+
+/**
+ * nftables 只读视图：先答「默认策略是什么 / 有没有在拦」，再按宿主、容器、托管分组展开规则。
+ */
+export function FirewallView(props) {
+  const {
+    data,
+    loading,
+    error,
+    category: rawCategory,
+    query: rawQuery,
+    copied,
+    onChangeCategory,
+    onChangeQuery,
+    onRefresh,
+    onCopyRaw,
+    onDownloadRaw,
+  } = props || {}
+  const category = rawCategory || 'all'
+  const query = rawQuery || ''
+  if (loading && !data) return h('div', { 'data-cm-card': '' }, h('div', { 'data-cm-dim': '' }, '读 nft 规则中…'))
+  if (error) {
+    return h('div', { 'data-cm-card': '' },
+      h('div', { 'data-cm-warn': '' }, error),
+      onRefresh ? h('button', { 'data-cm-btn': '', style: { marginTop: 'var(--cm-s2)' }, onClick: onRefresh }, '重试') : null)
+  }
   if (!data || !data.ok) {
     return h('div', { 'data-cm-card': '' },
       h('div', { 'data-cm-warn': '' }, (data && data.reason) || '读不到防火墙。'),
-      h('div', { 'data-cm-dim': '', style: { marginTop: '8px', fontSize: 'var(--cm-f-xs)' } },
-        'nft 需要 root。本机 sudo -n 可用时才能读；读不到不代表没有规则。'))
+      h('div', { 'data-cm-dim': '', style: { marginTop: 'var(--cm-s2)', fontSize: 'var(--cm-f-xs)' } },
+        'nft 需要 root。本机 sudo -n 可用时才能读；读不到不代表没有规则。'),
+      onRefresh ? h('button', { 'data-cm-btn': '', style: { marginTop: 'var(--cm-s2)' }, onClick: onRefresh }, '重试') : null)
   }
-  return h('div', { 'data-cm-card': '' },
-    h('div', { 'data-cm-ghead': '', style: { paddingLeft: 0 } }, 'nftables（' + data.tables.length + ' 张表）'),
-    h('div', { 'data-cm-dim': '', style: { marginBottom: '8px', fontSize: 'var(--cm-f-xs)' } },
-      '这里只读骨架。改防火墙能一下把自己关在外面，所以本面板不做写；要看全文用下面的「复制规则」。'),
-    ...data.tables.map(table => h('div', { key: table.family + table.name, 'data-cm-netrow': '' },
-      h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
-        h('strong', null, table.name),
-        h('span', { 'data-cm-dim': '' }, table.family),
+
+  const ruleset = data.ruleset || null
+  const tables = ruleset && Array.isArray(ruleset.tables)
+    ? ruleset.tables
+    : (Array.isArray(data.tables) ? data.tables.map(item => ({
+      family: item.family,
+      name: item.name,
+      owner: 'host',
+      managedBy: item.managedBy || '',
+      chains: [],
+      sets: [],
+      flowtables: [],
+      ruleCount: 0,
+      chainCountFallback: Number(item.chains) || 0,
+    })) : [])
+  const summary = (ruleset && ruleset.summary) || {
+    tableCount: tables.length,
+    chainCount: tables.reduce((sum, item) => sum + (item.chains.length || item.chainCountFallback || 0), 0),
+    baseChainCount: 0,
+    ruleCount: 0,
+    setCount: 0,
+    dnatCount: 0,
+    hooks: [],
+    dropHits: [],
+  }
+
+  const countsByCategory = { all: tables.length, host: 0, container: 0, other: 0 }
+  for (const table of tables) countsByCategory[nftOwnerCategory(table)] += 1
+
+  const visibleTables = filterNftTables(tables, category, query)
+  const searching = Boolean(String(query || '').trim())
+  // 只在摘要条展示人最关心的入站/转发/出站策略（其余 hook 仅在 drop 时露面）
+  const keyHooks = (Array.isArray(summary.hooks) ? summary.hooks : [])
+    .filter(item => item.hook === 'input' || item.hook === 'forward' || item.hook === 'output' || item.hasDropPolicy)
+  const dropHits = (Array.isArray(summary.dropHits) ? summary.dropHits : [])
+    .filter(hit => category === 'all' || nftOwnerCategory(hit) === category)
+
+  return h('div', { 'data-cm-fw': '' },
+    /* ── 1. 摘要、默认策略与检索条 ── */
+    h('div', { 'data-cm-card': '' },
+      h('div', { 'data-cm-line': '' },
+        h(Glyph, { name: 'shield', size: 14 }),
+        h('strong', null, '防火墙'),
+        h('span', { 'data-cm-dim': '' },
+          'nftables 只读 · ' + summary.tableCount + ' 张表 · ' + summary.ruleCount + ' 条规则'
+            + (summary.dnatCount > 0 ? ' · ' + summary.dnatCount + ' 条 NAT' : '')),
         h('div', { 'data-cm-grow': '' }),
-        h('span', { 'data-cm-dim': '' }, table.chains + ' 条链')),
-      table.managedBy
-        ? h('div', { 'data-cm-dim': '', style: { fontSize: 'var(--cm-f-xs)' } }, '由 ' + table.managedBy + ' 管，别手改')
-        : null)),
-    data.raw
-      ? h('button', {
-        'data-cm-btn': '',
-        onClick: () => downloadText('nft-ruleset.txt', data.raw),
-      }, '复制规则全文')
-      : null)
+        data.at ? h('span', { 'data-cm-hint': '', 'data-cm-mono': '' }, jobClock(data.at)) : null,
+        onRefresh
+          ? h('button', { 'data-cm-btn': '', 'data-cm-compact': '', disabled: loading, onClick: onRefresh }, loading ? '读取中…' : '刷新')
+          : null,
+        data.raw && onCopyRaw
+          ? h('button', { 'data-cm-btn': '', 'data-cm-compact': '', onClick: onCopyRaw }, copied ? '已复制' : '复制')
+          : null,
+        data.raw && onDownloadRaw
+          ? h('button', { 'data-cm-btn': '', 'data-cm-compact': '', onClick: onDownloadRaw }, '下载 .nft')
+          : null),
+
+      keyHooks.length > 0
+        ? h('div', { 'data-cm-fw-policies': '' },
+          ...keyHooks.map(item => h('span', {
+            key: item.hook,
+            'data-cm-fw-policy': '',
+            'data-tone': item.hasDropPolicy ? 'warn' : 'on',
+            title: item.chains.map(c => c.family + '/' + c.table + ' (' + c.policy + ')').join(' · '),
+          },
+          h(Dot, { tone: item.hasDropPolicy ? 'warn' : 'on' }),
+          (NFT_HOOK_LABELS[item.hook] || item.hook) + ' · ' + (item.hasDropPolicy ? '默认拦截' : '默认放行'))))
+        : null,
+
+      data.rawTruncated
+        ? h('div', { 'data-cm-warn': '', style: { marginTop: 'var(--cm-s2)' } },
+          '规则全文超过 200 KB，下载或复制的 .nft 已被截断；如需完整导出请在宿主机执行 sudo nft list ruleset。')
+        : null,
+
+      h('div', { 'data-cm-fw-toolbar': '' },
+        h('div', { 'data-cm-chips': '' },
+          ...[
+            ['all', '全部'],
+            ['host', '宿主'],
+            ['container', '容器'],
+            ['other', '托管'],
+          ].filter(pair => pair[0] === 'all' || countsByCategory[pair[0]] > 0).map(pair => h('button', {
+            key: pair[0],
+            'data-cm-chip': '',
+            ...(category === pair[0] ? { 'data-on': '' } : {}),
+            onClick: () => onChangeCategory && onChangeCategory(pair[0]),
+          }, pair[1] + '（' + countsByCategory[pair[0]] + '）'))),
+        h('input', {
+          'data-cm-input': '',
+          'data-cm-fw-search': '',
+          value: query,
+          placeholder: '搜索端口、链名、规则或集合…',
+          onChange: e => onChangeQuery && onChangeQuery(e.target.value),
+        }),
+        query && onChangeQuery
+          ? h('button', { 'data-cm-btn': '', 'data-cm-compact': '', onClick: () => onChangeQuery('') }, '清空')
+          : null)),
+
+    /* ── 2. 近期拦截（仅当有实际丢包命中且未搜索时，最多 3 条紧凑行） ── */
+    dropHits.length > 0 && !searching
+      ? h('div', { 'data-cm-card': '' },
+        h('div', { 'data-cm-ghead': '', style: { paddingLeft: 0 } },
+          '近期拦截（' + dropHits.length + '）',
+          h('div', { 'data-cm-grow': '' }),
+          h('span', { 'data-cm-hint': '' }, '点一行定位规则链')),
+        h('div', { 'data-cm-fw-hits': '' },
+          ...dropHits.slice(0, 3).map((hit, index) => h('button', {
+            key: hit.family + '/' + hit.table + '/' + hit.chain + '#' + index,
+            'data-cm-fw-hitrow': '',
+            title: hit.text,
+            onClick: () => onChangeQuery && onChangeQuery(hit.chain),
+          },
+            h('span', { 'data-cm-fw-verdict': '', 'data-tone': 'bad' }, hit.logPrefix || hit.verdict),
+            h('span', { 'data-cm-mono': '' }, hit.family + '/' + hit.table + ' · ' + hit.chain),
+            h('span', { 'data-cm-grow': '' }),
+            h('span', { 'data-cm-mono': '', 'data-cm-dim': '' }, hit.packets + ' 包 · ' + sizeText(hit.bytes))))))
+      : null,
+
+    /* ── 3. 规则表（宿主在前、容器次之、托管在后；原生 details） ── */
+    visibleTables.length === 0
+      ? h('div', { 'data-cm-card': '' },
+        h('div', { 'data-cm-dim': '' }, tables.length === 0 ? '当前没有加载任何 nftables 规则表。' : '没有匹配当前筛选条件的规则。'))
+      : h('div', { 'data-cm-fw-tables': '' },
+        ...visibleTables.map(table => {
+          const chains = Array.isArray(table.chains) ? table.chains : []
+          const sets = Array.isArray(table.sets) ? table.sets : []
+          const flowtables = Array.isArray(table.flowtables) ? table.flowtables : []
+          const activeChains = chains
+            .filter(chain => (chain.rules && chain.rules.length > 0) || (chain.isBase && chain.policy === 'drop') || searching)
+            .sort((left, right) => {
+              if (left.isBase !== right.isBase) return left.isBase ? -1 : 1
+              return left.name.localeCompare(right.name)
+            })
+          const hiddenEmptyCount = chains.length - activeChains.length
+          const badgeText = table.managedBy
+            ? compactManagedBy(table.managedBy)
+            : (NFT_OWNER_LABELS[table.owner] || table.owner)
+          return h('details', {
+            key: nftTableKey(table) + (searching ? ':search' : ':base'),
+            'data-cm-details': '',
+            'data-cm-fw-table': '',
+            open: searching ? true : undefined,
+          },
+            h('summary', null,
+              h('span', { 'data-cm-fw-summary': '' },
+                h('strong', { 'data-cm-mono': '' }, table.family + ' ' + table.name),
+                h('span', {
+                  'data-cm-fw-owner': '',
+                  'data-owner': nftOwnerCategory(table),
+                }, badgeText),
+                h('span', { 'data-cm-grow': '' }),
+                h('span', { 'data-cm-dim': '', 'data-cm-mono': '' },
+                  searching && table.matchCount > 0
+                    ? '命中 ' + table.matchCount + ' 项'
+                    : (table.ruleCount || 0) + ' 条规则' + (sets.length > 0 ? ' · ' + sets.length + ' 集合' : '')))),
+
+            h('div', { 'data-cm-fw-tbody': '' },
+              activeChains.length === 0
+                ? h('div', { 'data-cm-dim': '', style: { fontSize: 'var(--cm-f-xs)' } },
+                  hiddenEmptyCount > 0 ? '仅有 ' + hiddenEmptyCount + ' 条空链（默认放行）。' : '此表没有规则。')
+                : activeChains.map(chain => h('div', { key: chain.name, 'data-cm-fw-chain': '' },
+                  h('div', { 'data-cm-line': '', 'data-cm-fw-chead': '' },
+                    h('strong', { 'data-cm-mono': '' }, chain.name),
+                    chain.isBase && chain.hook
+                      ? h('span', { 'data-cm-dim': '', style: { fontSize: 'var(--cm-f-xs)' } },
+                        NFT_HOOK_LABELS[chain.hook] || chain.hook)
+                      : null,
+                    chain.isBase && chain.policy
+                      ? h('span', {
+                        'data-cm-fw-verdict': '',
+                        'data-tone': chain.policy === 'drop' ? 'warn' : 'on',
+                      }, 'policy ' + chain.policy)
+                      : null,
+                    h('div', { 'data-cm-grow': '' }),
+                    h('span', { 'data-cm-dim': '', 'data-cm-mono': '', style: { fontSize: 'var(--cm-f-xs)' } },
+                      (chain.rules || []).length + ' 条')),
+                  (chain.rules || []).length === 0
+                    ? h('div', { 'data-cm-dim': '', style: { fontSize: 'var(--cm-f-xs)' } }, '无规则，走默认策略')
+                    : h('div', { 'data-cm-fw-rules': '' },
+                      ...(chain.rules || []).map((rule, idx) => h('div', { key: idx, 'data-cm-fw-rule': '' },
+                        h('span', { 'data-cm-fw-verdict': '', 'data-tone': nftVerdictTone(rule.verdict) }, rule.verdict || 'rule'),
+                        h('span', { 'data-cm-mono': '', 'data-cm-fw-ruletext': '' }, rule.text),
+                        rule.packets > 0
+                          ? h('span', { 'data-cm-mono': '', 'data-cm-fw-counter': '' }, rule.packets + ' 包')
+                          : null))))),
+
+              hiddenEmptyCount > 0 && activeChains.length > 0
+                ? h('div', { 'data-cm-dim': '', style: { fontSize: 'var(--cm-f-xs)' } },
+                  '另有 ' + hiddenEmptyCount + ' 条空链（默认放行）已折叠。')
+                : null,
+
+              flowtables.length > 0
+                ? h('div', { 'data-cm-dim': '', 'data-cm-mono': '', style: { fontSize: 'var(--cm-f-xs)' } },
+                  'flowtable: ' + flowtables.map(ft => ft.name + (ft.devices?.length ? ' (' + ft.devices.join(', ') + ')' : '')).join(' · '))
+                : null,
+
+              sets.length > 0
+                ? h('div', { 'data-cm-fw-sets': '' },
+                  ...sets.map(item => h('details', { key: item.kind + ':' + item.name, 'data-cm-details': '', style: { marginBottom: 'var(--cm-s1)' } },
+                    h('summary', null,
+                      '@' + item.name + '（' + item.elementCount + ' 项）'),
+                    item.elements.length === 0
+                      ? h('div', { 'data-cm-dim': '', style: { fontSize: 'var(--cm-f-xs)' } }, '空集合')
+                      : h('div', { 'data-cm-fw-setelems': '' },
+                        ...item.elements.map((elem, idx) => h('span', { key: idx, 'data-cm-tip': '' }, elem)),
+                        item.elementCount > item.elements.length
+                          ? h('span', { 'data-cm-dim': '', style: { fontSize: 'var(--cm-f-xs)' } },
+                            '… 共 ' + item.elementCount + ' 项')
+                          : null))))
+                : null))
+        })))
+}
+
+export function FirewallPane({ onToast } = {}) {
+  const [state, setState] = React.useState({ loading: true, data: null, error: null })
+  const [category, setCategory] = React.useState('all')
+  const [query, setQuery] = React.useState('')
+  const [copied, setCopied] = React.useState(false)
+  const mountedRef = React.useRef(true)
+  const seqRef = React.useRef(0)
+  const copyTimerRef = React.useRef(null)
+
+  React.useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      seqRef.current += 1
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+    }
+  }, [])
+
+  const load = React.useCallback(async () => {
+    const seq = seqRef.current + 1
+    seqRef.current = seq
+    setState(prev => ({ loading: true, data: prev.data, error: null }))
+    try {
+      const value = await jget('/net/firewall')
+      if (!mountedRef.current || seqRef.current !== seq) return
+      setState({ loading: false, data: value, error: null })
+    } catch (e) {
+      if (!mountedRef.current || seqRef.current !== seq) return
+      setState(prev => ({ loading: false, data: prev.data, error: e && e.message ? e.message : String(e) }))
+    }
+  }, [])
+
+  React.useEffect(() => { load() }, [load])
+
+  const copyRaw = async () => {
+    const raw = state.data && state.data.raw ? state.data.raw : ''
+    if (!raw) return
+    const ok = await copyText(raw)
+    if (!mountedRef.current) return
+    if (ok) {
+      setCopied(true)
+      if (onToast) onToast('nftables 规则全文已复制')
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => {
+        copyTimerRef.current = null
+        if (mountedRef.current) setCopied(false)
+      }, 2000)
+    } else if (onToast) {
+      onToast({ bad: true, text: '复制失败，可点右侧「下载 .nft」保存' })
+    }
+  }
+
+  return h(FirewallView, {
+    data: state.data,
+    loading: state.loading,
+    error: state.error,
+    category,
+    query,
+    copied,
+    onChangeCategory: setCategory,
+    onChangeQuery: setQuery,
+    onRefresh: load,
+    onCopyRaw: () => { void copyRaw() },
+    onDownloadRaw: () => {
+      if (state.data && state.data.raw) downloadText('nft-ruleset.nft', state.data.raw)
+    },
+  })
 }
 
 export function DiagnosePane() {
