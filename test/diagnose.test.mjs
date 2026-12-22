@@ -32,9 +32,13 @@ test('脚本为每一步都打了标记，缺命令时说话而不是留白', ()
 })
 
 test('端口越界或缺失时退回 443，不把怪值塞进命令', () => {
-  assert.match(buildDiagnoseScript({ port: 0 }), /nc -w 3 1\.1\.1\.1 443/)
-  assert.match(buildDiagnoseScript({ port: 'abc' }), /nc -w 3 1\.1\.1\.1 443/)
-  assert.match(buildDiagnoseScript({ port: 70000 }), /nc -w 3 1\.1\.1\.1 443/)
+  assert.match(buildDiagnoseScript({ port: 0 }), /nc -w 3 223\.5\.5\.5 443/)
+  assert.match(buildDiagnoseScript({ port: 'abc' }), /nc -w 3 223\.5\.5\.5 443/)
+  assert.match(buildDiagnoseScript({ port: 70000 }), /nc -w 3 223\.5\.5\.5 443/)
+})
+
+test('默认目标是 223.5.5.5（1.1.1.1 在部分网络会被封）', () => {
+  assert.match(buildDiagnoseScript(), /nc -w 3 223\.5\.5\.5 443/)
 })
 
 test('解析按 @@cm 标记切段，标签用人话', () => {

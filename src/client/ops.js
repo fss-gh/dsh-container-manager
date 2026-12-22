@@ -1,5 +1,5 @@
 import React from 'react'
-import { API, h, jget, jpost } from './runtime.js'
+import { API, baseHeaders, h, jget, jpost } from './runtime.js'
 import { AUDIT_FILTERS, AUDIT_DANGER, clockText, auditOk } from './format.js'
 import { Dot } from './ui.js'
 
@@ -529,6 +529,11 @@ function terminalSocketUrl(nodeId, name) {
   return scheme + '://' + window.location.host + API + '/terminal' + query
 }
 
+function terminalStreamUrl(nodeId, name) {
+  const query = '?node=' + encodeURIComponent(nodeId) + '&ref=' + encodeURIComponent(name)
+  return API + '/terminal-stream' + query
+}
+
 export function TerminalPane({ nodeId, name }) {
   // 字号偏好：常量与读写都收在函数体内 —— TerminalPane 要能被整段抽出来单独渲染
   // （react-ref 测试走的就是这条路），模块级依赖放外面会变成未定义变量。
@@ -554,6 +559,8 @@ export function TerminalPane({ nodeId, name }) {
   const termRef = React.useRef(null)
   const fitRef = React.useRef(null)
   const socketRef = React.useRef(null)
+  const streamSessionRef = React.useRef(null)
+  const inputChainRef = React.useRef(Promise.resolve())
   const [fontSize, setFontSize] = React.useState(() => readTermFontSize())
   const [full, setFull] = React.useState(false)
   const [state, setState] = React.useState('loading')
@@ -593,6 +600,8 @@ export function TerminalPane({ nodeId, name }) {
     let socket = null
     let observer = null
     let themeWatcher = null
+    let streamController = null
+    let streamReader = null
 
     const fail = (text) => {
       if (disposed) return
@@ -602,8 +611,37 @@ export function TerminalPane({ nodeId, name }) {
 
     const sendInput = (data) => {
       const live = socketRef.current
-      if (!live || live.readyState !== 1) return
-      try { live.send(JSON.stringify({ type: 'input', data })) } catch { /* 连接刚好断了，丢掉这次输入 */ }
+      if (live && live.readyState !== 1) return
+      if (live) {
+        try { live.send(JSON.stringify({ type: 'input', data })) } catch { /* 连接刚好断了，丢掉这次输入 */ }
+        return
+      }
+      const sessionId = streamSessionRef.current
+      if (!sessionId) return
+      const body = JSON.stringify({ type: 'input', data })
+      const previous = inputChainRef.current || Promise.resolve()
+      const next = previous.catch(() => {}).then(async () => {
+        if (disposed) return
+        const id = streamSessionRef.current
+        if (!id) return
+        const response = await fetch(API + '/terminal-input?session=' + encodeURIComponent(id), {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { ...baseHeaders(), 'content-type': 'application/json' },
+          body,
+        })
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({}))
+          const error = payload && payload.error ? payload.error : {}
+          throw new Error(error.message || ('输入写不进去：HTTP ' + response.status))
+        }
+        await response.json().catch(() => {})
+      })
+      inputChainRef.current = next.catch(() => {})
+      next.catch((error) => {
+        if (disposed) return
+        fail('终端输入失败：' + (error && error.message ? error.message : String(error)))
+      })
     }
 
     Promise.all([ensureXterm(), ensureFit()])
@@ -655,20 +693,8 @@ export function TerminalPane({ nodeId, name }) {
           return true
         })
 
-        socket = new WebSocket(terminalSocketUrl(nodeId, name))
-        socketRef.current = socket
-        socket.onopen = () => {
-          if (disposed) return
-          setState('ready')
-          try {
-            socket.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }))
-          } catch { /* 忽略 */ }
-          try { term.focus() } catch { /* 忽略 */ }
-        }
-        socket.onmessage = (event) => {
-          let frame = null
-          try { frame = JSON.parse(event.data) } catch { return }
-          if (!frame || typeof frame.type !== 'string') return
+        const applyFrame = (frame) => {
+          if (disposed || !frame || typeof frame.type !== 'string') return
           if (frame.type === 'data' && typeof frame.data === 'string') {
             try { term.write(frame.data) } catch (writeError) {
               fail('终端写入失败：' + (writeError && writeError.message ? writeError.message : String(writeError)))
@@ -690,11 +716,102 @@ export function TerminalPane({ nodeId, name }) {
             return
           }
         }
-        socket.onerror = () => fail('WebSocket 连不上（可能被反代挡了，或者会话过期）')
-        socket.onclose = () => {
+
+        const startStream = () => {
           if (disposed) return
-          setState((prev) => (prev === 'error' ? prev : 'closed'))
+          streamSessionRef.current = null
+          streamController = new AbortController()
+          void (async () => {
+            try {
+              const response = await fetch(terminalStreamUrl(nodeId, name), {
+                credentials: 'same-origin',
+                headers: baseHeaders(),
+                signal: streamController.signal,
+              })
+              if (disposed) return
+              if (!response.ok || !response.body) {
+                const payload = await response.json().catch(() => ({}))
+                const error = payload && payload.error ? payload.error : {}
+                throw new Error(error.message || ('HTTP ' + response.status))
+              }
+              const sessionId = response.headers.get('x-terminal-session')
+              if (!sessionId) throw new Error('服务端没有返回终端会话号。')
+              if (disposed) return
+              streamSessionRef.current = sessionId
+              const reader = response.body.getReader()
+              streamReader = reader
+              const decoder = new TextDecoder()
+              let buffer = ''
+              while (!disposed) {
+                const { value, done } = await reader.read()
+                if (done) break
+                buffer += decoder.decode(value, { stream: true })
+                let newline = buffer.indexOf('\n')
+                while (newline >= 0) {
+                  const line = buffer.slice(0, newline)
+                  buffer = buffer.slice(newline + 1)
+                  if (line.trim()) {
+                    try { applyFrame(JSON.parse(line)) } catch { /* 坏帧跳过 */ }
+                  }
+                  newline = buffer.indexOf('\n')
+                }
+              }
+              const tail = (buffer + decoder.decode()).trim()
+              if (tail) {
+                try { applyFrame(JSON.parse(tail)) } catch { /* 忽略残帧 */ }
+              }
+              if (!disposed) setState((prev) => (prev === 'error' ? prev : 'closed'))
+            } catch (error) {
+              if (disposed || (error && error.name === 'AbortError')) return
+              fail('终端流断开：' + (error && error.message ? error.message : String(error)))
+            }
+          })()
         }
+
+        const startSocket = () => {
+          let wsOpened = false
+          let fallingBack = false
+          const ws = new WebSocket(terminalSocketUrl(nodeId, name))
+          socket = ws
+          socketRef.current = ws
+          ws.onopen = () => {
+            if (disposed) return
+            wsOpened = true
+            setState('ready')
+            try {
+              ws.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }))
+            } catch { /* 忽略 */ }
+            try { term.focus() } catch { /* 忽略 */ }
+          }
+          ws.onmessage = (event) => {
+            let frame = null
+            try { frame = JSON.parse(event.data) } catch { return }
+            applyFrame(frame)
+          }
+          ws.onerror = () => {
+            if (disposed) return
+            if (!wsOpened && !fallingBack) {
+              // 有些环境（尤其桌面端）拿不到带凭证的 WebSocket，退回 fetch 流。
+              fallingBack = true
+              try { ws.close() } catch { /* 忽略 */ }
+              if (socket === ws) {
+                socket = null
+                socketRef.current = null
+              }
+              startStream()
+              return
+            }
+            fail('WebSocket 连不上（可能被反代挡了，或者会话过期）')
+          }
+          ws.onclose = () => {
+            if (disposed || fallingBack) return
+            setState((prev) => (prev === 'error' ? prev : 'closed'))
+          }
+        }
+
+        if (window.location.protocol === 'dsh-app:') startStream()
+        else startSocket()
+
         term.onData(sendInput)
 
         if (typeof ResizeObserver === 'function') {
@@ -716,6 +833,10 @@ export function TerminalPane({ nodeId, name }) {
 
     return () => {
       disposed = true
+      streamSessionRef.current = null
+      inputChainRef.current = Promise.resolve()
+      if (streamController) { try { streamController.abort() } catch { /* 忽略 */ } }
+      if (streamReader) { try { streamReader.cancel().catch(() => {}) } catch { /* 忽略 */ } }
       if (observer) { try { observer.disconnect() } catch { /* 忽略 */ } }
       if (themeWatcher) { try { themeWatcher.disconnect() } catch { /* 忽略 */ } }
       if (socket) { try { socket.close() } catch { /* 忽略 */ } }
@@ -760,4 +881,3 @@ export function TerminalPane({ nodeId, name }) {
         h('button', { type: 'button', title: '重新连接', onClick: () => setTick(value => value + 1) }, '重连'))),
     h('div', { 'data-cm-term': '', ref: hostRef }, overlay))
 }
-

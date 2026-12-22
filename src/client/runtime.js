@@ -35,7 +35,7 @@ export const REFRESH_MS = 4000
 
 /* ───────────────────────── fetch ───────────────────────── */
 
-const baseHeaders = () => ({
+export const baseHeaders = () => ({
   'x-cm-request': '1',
   'x-cm-principal': 'panel',
 })
@@ -87,4 +87,3 @@ export async function jpost(path, payload) {
   }
   return body.data
 }
-

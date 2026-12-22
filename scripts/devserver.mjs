@@ -228,6 +228,24 @@ const server = createServer((req, res) => {
     }
     return
   }
+  if (pathname === PREFIX + '/terminal-stream') {
+    Promise.resolve(terminal.handleStream(req, res)).catch((error) => {
+      if (res.headersSent) return
+      res.statusCode = 500
+      res.setHeader('content-type', 'application/json; charset=utf-8')
+      res.end(JSON.stringify({ ok: false, error: { code: 'INTERNAL', message: String(error && error.message) } }))
+    })
+    return
+  }
+  if (pathname === PREFIX + '/terminal-input') {
+    Promise.resolve(terminal.handleInput(req, res)).catch((error) => {
+      if (res.headersSent) return
+      res.statusCode = 500
+      res.setHeader('content-type', 'application/json; charset=utf-8')
+      res.end(JSON.stringify({ ok: false, error: { code: 'INTERNAL', message: String(error && error.message) } }))
+    })
+    return
+  }
   if (pathname === PREFIX || pathname.startsWith(PREFIX + '/')) {
     Promise.resolve(api.handle(req, res)).catch((error) => {
       if (res.headersSent) return
@@ -261,6 +279,7 @@ function shutdown() {
   if (rebuildTimer) clearTimeout(rebuildTimer)
   srcWatcher.close()
   sampler.stop()
+  terminal.dispose()
   jobs.dispose()
   server.close(() => {
     if (ownedTempDir) rmSync(ownedTempDir, { recursive: true, force: true })

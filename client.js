@@ -4680,6 +4680,10 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
     const query = "?node=" + encodeURIComponent(nodeId) + "&ref=" + encodeURIComponent(name);
     return scheme + "://" + window.location.host + API + "/terminal" + query;
   }
+  function terminalStreamUrl(nodeId, name) {
+    const query = "?node=" + encodeURIComponent(nodeId) + "&ref=" + encodeURIComponent(name);
+    return API + "/terminal-stream" + query;
+  }
   function TerminalPane({ nodeId, name }) {
     const TERM_SIZE_KEY = "cm-terminal-font-size";
     const TERM_MIN_SIZE = 11;
@@ -4703,6 +4707,8 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
     const termRef = react_default.useRef(null);
     const fitRef = react_default.useRef(null);
     const socketRef = react_default.useRef(null);
+    const streamSessionRef = react_default.useRef(null);
+    const inputChainRef = react_default.useRef(Promise.resolve());
     const [fontSize, setFontSize] = react_default.useState(() => readTermFontSize());
     const [full, setFull] = react_default.useState(false);
     const [state, setState] = react_default.useState("loading");
@@ -4742,6 +4748,8 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
       let socket = null;
       let observer = null;
       let themeWatcher = null;
+      let streamController = null;
+      let streamReader = null;
       const fail = (text) => {
         if (disposed) return;
         setState("error");
@@ -4749,11 +4757,43 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
       };
       const sendInput = (data) => {
         const live = socketRef.current;
-        if (!live || live.readyState !== 1) return;
-        try {
-          live.send(JSON.stringify({ type: "input", data }));
-        } catch {
+        if (live && live.readyState !== 1) return;
+        if (live) {
+          try {
+            live.send(JSON.stringify({ type: "input", data }));
+          } catch {
+          }
+          return;
         }
+        const sessionId = streamSessionRef.current;
+        if (!sessionId) return;
+        const body = JSON.stringify({ type: "input", data });
+        const previous = inputChainRef.current || Promise.resolve();
+        const next = previous.catch(() => {
+        }).then(async () => {
+          if (disposed) return;
+          const id = streamSessionRef.current;
+          if (!id) return;
+          const response = await fetch(API + "/terminal-input?session=" + encodeURIComponent(id), {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { ...baseHeaders(), "content-type": "application/json" },
+            body
+          });
+          if (!response.ok) {
+            const payload = await response.json().catch(() => ({}));
+            const error = payload && payload.error ? payload.error : {};
+            throw new Error(error.message || "输入写不进去：HTTP " + response.status);
+          }
+          await response.json().catch(() => {
+          });
+        });
+        inputChainRef.current = next.catch(() => {
+        });
+        next.catch((error) => {
+          if (disposed) return;
+          fail("终端输入失败：" + (error && error.message ? error.message : String(error)));
+        });
       };
       Promise.all([ensureXterm(), ensureFit()]).then(() => {
         if (disposed || !hostRef.current) return;
@@ -4815,28 +4855,8 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
           }
           return true;
         });
-        socket = new WebSocket(terminalSocketUrl(nodeId, name));
-        socketRef.current = socket;
-        socket.onopen = () => {
-          if (disposed) return;
-          setState("ready");
-          try {
-            socket.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
-          } catch {
-          }
-          try {
-            term.focus();
-          } catch {
-          }
-        };
-        socket.onmessage = (event) => {
-          let frame = null;
-          try {
-            frame = JSON.parse(event.data);
-          } catch {
-            return;
-          }
-          if (!frame || typeof frame.type !== "string") return;
+        const applyFrame = (frame) => {
+          if (disposed || !frame || typeof frame.type !== "string") return;
           if (frame.type === "data" && typeof frame.data === "string") {
             try {
               term.write(frame.data);
@@ -4863,11 +4883,114 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
             return;
           }
         };
-        socket.onerror = () => fail("WebSocket 连不上（可能被反代挡了，或者会话过期）");
-        socket.onclose = () => {
+        const startStream = () => {
           if (disposed) return;
-          setState((prev) => prev === "error" ? prev : "closed");
+          streamSessionRef.current = null;
+          streamController = new AbortController();
+          void (async () => {
+            try {
+              const response = await fetch(terminalStreamUrl(nodeId, name), {
+                credentials: "same-origin",
+                headers: baseHeaders(),
+                signal: streamController.signal
+              });
+              if (disposed) return;
+              if (!response.ok || !response.body) {
+                const payload = await response.json().catch(() => ({}));
+                const error = payload && payload.error ? payload.error : {};
+                throw new Error(error.message || "HTTP " + response.status);
+              }
+              const sessionId = response.headers.get("x-terminal-session");
+              if (!sessionId) throw new Error("服务端没有返回终端会话号。");
+              if (disposed) return;
+              streamSessionRef.current = sessionId;
+              const reader = response.body.getReader();
+              streamReader = reader;
+              const decoder = new TextDecoder();
+              let buffer = "";
+              while (!disposed) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                let newline = buffer.indexOf("\n");
+                while (newline >= 0) {
+                  const line = buffer.slice(0, newline);
+                  buffer = buffer.slice(newline + 1);
+                  if (line.trim()) {
+                    try {
+                      applyFrame(JSON.parse(line));
+                    } catch {
+                    }
+                  }
+                  newline = buffer.indexOf("\n");
+                }
+              }
+              const tail = (buffer + decoder.decode()).trim();
+              if (tail) {
+                try {
+                  applyFrame(JSON.parse(tail));
+                } catch {
+                }
+              }
+              if (!disposed) setState((prev) => prev === "error" ? prev : "closed");
+            } catch (error) {
+              if (disposed || error && error.name === "AbortError") return;
+              fail("终端流断开：" + (error && error.message ? error.message : String(error)));
+            }
+          })();
         };
+        const startSocket = () => {
+          let wsOpened = false;
+          let fallingBack = false;
+          const ws = new WebSocket(terminalSocketUrl(nodeId, name));
+          socket = ws;
+          socketRef.current = ws;
+          ws.onopen = () => {
+            if (disposed) return;
+            wsOpened = true;
+            setState("ready");
+            try {
+              ws.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
+            } catch {
+            }
+            try {
+              term.focus();
+            } catch {
+            }
+          };
+          ws.onmessage = (event) => {
+            let frame = null;
+            try {
+              frame = JSON.parse(event.data);
+            } catch {
+              return;
+            }
+            applyFrame(frame);
+          };
+          ws.onerror = () => {
+            if (disposed) return;
+            if (!wsOpened && !fallingBack) {
+              fallingBack = true;
+              try {
+                ws.close();
+              } catch {
+              }
+              if (socket === ws) {
+                socket = null;
+                socketRef.current = null;
+              }
+              startStream();
+              return;
+            }
+            fail("WebSocket 连不上（可能被反代挡了，或者会话过期）");
+          };
+          ws.onclose = () => {
+            if (disposed || fallingBack) return;
+            setState((prev) => prev === "error" ? prev : "closed");
+          };
+        };
+        if (window.location.protocol === "dsh-app:") startStream();
+        else startSocket();
         term.onData(sendInput);
         if (typeof ResizeObserver === "function") {
           observer = new ResizeObserver(() => {
@@ -4891,6 +5014,21 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
       }).catch((error) => fail(error && error.message ? error.message : String(error)));
       return () => {
         disposed = true;
+        streamSessionRef.current = null;
+        inputChainRef.current = Promise.resolve();
+        if (streamController) {
+          try {
+            streamController.abort();
+          } catch {
+          }
+        }
+        if (streamReader) {
+          try {
+            streamReader.cancel().catch(() => {
+            });
+          } catch {
+          }
+        }
         if (observer) {
           try {
             observer.disconnect();
@@ -9515,7 +9653,7 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
     const [state, setState] = react_default.useState(null);
     const [error, setError] = react_default.useState("");
     const [busy, setBusy] = react_default.useState(false);
-    const [host, setHost] = react_default.useState("1.1.1.1");
+    const [host, setHost] = react_default.useState("223.5.5.5");
     const [port, setPort] = react_default.useState("443");
     const run = react_default.useCallback(async () => {
       setBusy(true);
@@ -9558,7 +9696,7 @@ a[data-cm-portpill]:hover{background:var(--cm-accent);color:var(--cm-on-accent);
           "data-cm-diaghost": "",
           value: host,
           onChange: (event) => setHost(event.target.value),
-          placeholder: "1.1.1.1"
+          placeholder: "223.5.5.5"
         }),
         h("input", {
           "data-cm-input": "",

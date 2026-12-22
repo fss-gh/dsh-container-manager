@@ -1046,7 +1046,7 @@ export function ContainerDiagnosePane({ nodeId, name, running }) {
   const [state, setState] = React.useState(null)
   const [error, setError] = React.useState('')
   const [busy, setBusy] = React.useState(false)
-  const [host, setHost] = React.useState('1.1.1.1')
+  const [host, setHost] = React.useState('223.5.5.5')
   const [port, setPort] = React.useState('443')
 
   const run = React.useCallback(async () => {
@@ -1089,7 +1089,7 @@ export function ContainerDiagnosePane({ nodeId, name, running }) {
         'data-cm-diaghost': '',
         value: host,
         onChange: event => setHost(event.target.value),
-        placeholder: '1.1.1.1',
+        placeholder: '223.5.5.5',
       }),
       h('input', {
         'data-cm-input': '',
@@ -1388,4 +1388,3 @@ export function ContainerFilesPane({ nodeId, name, nodeKind, running, onToast })
       h('div', { 'data-cm-fcol': '' }, paneBody),
       editorBody))
 }
-

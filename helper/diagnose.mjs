@@ -17,7 +17,7 @@ export function assertDiagTarget(value) {
   return text
 }
 
-const DEFAULT_TARGET = '1.1.1.1'
+const DEFAULT_TARGET = '223.5.5.5'
 
 export const DIAG_STEPS = [
   // 不用 ip 的 -brief：BusyBox 的精简 ip 不认这个选项，会把用法说明当结果打出来。

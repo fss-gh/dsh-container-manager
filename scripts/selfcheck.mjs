@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 离线自检：用假的 cordis ctx 调一次 apply()，
- * 确认 17 个工具、一段提示词、一个 REST 前缀、一条 WebSocket 升级路由都注册成功。
+ * 确认 17 个工具、一段提示词、一个 REST 前缀、两条 HTTP 终端路由、一条 WebSocket 升级路由都注册成功。
  * 不需要 DSH 在跑，也不会碰真实数据（数据目录指到临时目录）。
  */
 
@@ -79,8 +79,10 @@ for (const tool of expectedTools) {
 }
 if (seen.tools.length !== expectedTools.length) problems.push('工具数量不对：' + seen.tools.length)
 if (seen.sections.length !== 1) problems.push('提示词 section 数量不对：' + seen.sections.length)
-if (seen.routes.length !== 1) problems.push('REST 前缀数量不对：' + seen.routes.length)
+if (seen.routes.length !== 3) problems.push('HTTP 路由数量不对：' + seen.routes.length)
 if (seen.routes[0] !== '/api/container-manager') problems.push('前缀不对：' + seen.routes[0])
+if (seen.routes[1] !== '/api/container-manager/terminal-stream') problems.push('终端流路由不对：' + seen.routes[1])
+if (seen.routes[2] !== '/api/container-manager/terminal-input') problems.push('终端输入路由不对：' + seen.routes[2])
 if (seen.upgrades.length !== 1) problems.push('WebSocket 升级路由数量不对：' + seen.upgrades.length)
 if (seen.upgrades[0] !== '/api/container-manager/terminal') problems.push('升级路由不对：' + seen.upgrades[0])
 
